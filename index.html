@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Actividad de Diagnostico — Inteligencia Artificial I (SIS-0341) · UPDS 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: { ios: { blue:'#007AFF', green:'#34C759', red:'#FF3B30', orange:'#FF9500',
+                     purple:'#AF52DE', teal:'#5AC8FA', bg:'#F2F2F7', sep:'#E5E5EA', second:'#6C6C70' } },
+    fontFamily: { sans:['-apple-system','BlinkMacSystemFont','Segoe UI','system-ui','sans-serif'] }
+  }}
+}
+</script>
+<style>
+*{-webkit-tap-highlight-color:transparent}
+body{-webkit-font-smoothing:antialiased;background:#F2F2F7}
+.card{background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.07),0 0 1px rgba(0,0,0,.06)}
+.opt{border:2px solid #E5E5EA;border-radius:13px;transition:all .16s ease;cursor:pointer;user-select:none}
+.opt:hover{border-color:#C6C6C8;background:#FAFAFA}
+.opt.sel{border-color:#007AFF;background:#EBF5FF}
+.opt.ok{border-color:#34C759!important;background:#E8F8EE!important}
+.opt.fail{border-color:#FF3B30!important;background:#FFF0EE!important}
+.opt.missed{border-color:#FF9500!important;background:#FFF5E6!important}
+.opt:active{transform:scale(.98)}
+.tf{border:2px solid #E5E5EA;border-radius:13px;cursor:pointer;transition:all .16s ease;user-select:none;padding:12px;text-align:center;font-weight:600}
+.tf.sel-true{border-color:#34C759;background:#E8F8EE;color:#1A7A34}
+.tf.sel-false{border-color:#FF3B30;background:#FFF0EE;color:#C0392B}
+.tf.ok{border-color:#34C759;background:#E8F8EE}
+.tf.fail{border-color:#FF3B30;background:#FFF0EE}
+.tf:active{transform:scale(.98)}
+.chip{cursor:pointer;user-select:none;border:2px solid #007AFF;color:#007AFF;background:#EBF5FF;border-radius:10px;padding:5px 14px;font-weight:600;font-size:.875rem;transition:all .15s ease;display:inline-block}
+.chip:hover{background:#D6EBFF}
+.chip.active{background:#007AFF;color:#fff;transform:scale(1.05);box-shadow:0 4px 12px rgba(0,122,255,.3)}
+.chip.used{opacity:.3;pointer-events:none}
+.blank{display:inline-flex;align-items:center;justify-content:center;min-width:148px;height:36px;border:2px dashed #C6C6C8;border-radius:10px;background:#F9F9FB;color:#6C6C70;font-size:.875rem;font-weight:600;cursor:pointer;vertical-align:middle;margin:0 3px;transition:all .15s ease}
+.blank:hover{border-color:#007AFF;background:#EBF5FF;color:#007AFF}
+.blank.ready{border-color:#007AFF;background:#EBF5FF;color:#0055CC;border-style:solid}
+.blank.ok{border-color:#34C759;background:#E8F8EE;color:#1A7A34;border-style:solid}
+.blank.fail{border-color:#FF3B30;background:#FFF0EE;color:#C0392B;border-style:solid}
+.stab{border-radius:10px;padding:7px 14px;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s ease;border:2px solid transparent;white-space:nowrap}
+.stab.active{color:#fff}
+.progress-track{background:#E5E5EA;border-radius:99px;height:6px}
+.progress-fill{background:#007AFF;border-radius:99px;height:6px;transition:width .5s cubic-bezier(.34,1.56,.64,1)}
+.section-in{animation:sIn .3s ease}
+@keyframes sIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.score-ring{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.cb-box{width:20px;height:20px;border:2px solid #C6C6C8;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s ease}
+.cb-box.checked{background:#007AFF;border-color:#007AFF}
+.cb-box.ok-check{background:#34C759;border-color:#34C759}
+.cb-box.fail-check{background:#FF3B30;border-color:#FF3B30}
+.cb-box.missed-check{background:#FF9500;border-color:#FF9500}
+input[type=text],input[type=email],input[type=number],input[type=datetime-local]{outline:none;transition:border-color .15s ease}
+input[type=text]:focus,input[type=email]:focus,input[type=number]:focus,input[type=datetime-local]:focus{border-color:#007AFF}
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.insight-card{border-radius:10px;padding:12px;font-size:.85rem;line-height:1.5;border-left:4px solid;background:#f9f9fb}
+.insight-card.high{border-left-color:#FF3B30;background:#FFF0EE}
+.insight-card.high .ic-title{color:#C0392B;font-weight:700}
+.insight-card.high .ic-text{color:#6D2826;font-size:.8rem}
+.insight-card.medium{border-left-color:#FF9500;background:#FFF5E6}
+.insight-card.medium .ic-title{color:#C67000;font-weight:700}
+.insight-card.medium .ic-text{color:#6B3F00;font-size:.8rem}
+.insight-card.low{border-left-color:#34C759;background:#E8F8EE}
+.insight-card.low .ic-title{color:#1A7A34;font-weight:700}
+.insight-card.low .ic-text{color:#0D5722;font-size:.8rem}
+@media print{
+  body{background:#fff!important}
+  #app-shell,#intake-screen,#results-overlay,header,.sticky,.fixed,#bottom-nav{display:none!important}
+  #print-report{display:block!important}
+  .pr-section{page-break-before:auto}
+  .pr-q{page-break-inside:avoid;border:1px solid #e5e5ea;border-radius:10px;padding:12px;margin-bottom:10px}
+  .pr-opt{padding:5px 10px;border-radius:6px;margin-bottom:4px;font-size:.85rem}
+  .pr-ok{background:#E8F8EE;color:#1A7A34}
+  .pr-fail{background:#FFF0EE;color:#C0392B}
+  .pr-missed{background:#FFF5E6;color:#c07000}
+  .pr-neutral{color:#555}
+  .pr-just{background:#F5F5F5;border-radius:8px;padding:8px;font-size:.82rem;color:#444;margin-top:8px}
+}
+#print-report{display:none}
+</style>
+</head>
+<body class="min-h-screen">
+
+<div id="intake-screen" class="min-h-screen flex items-start justify-center py-10 px-4">
+  <div style="max-width:540px;width:100%">
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white mb-3 shadow-lg shadow-blue-200 p-2 border border-ios-sep">
+        <img id="intake-logo" alt="Logo UPDS" class="w-full h-full object-contain"/>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900">Actividad de Diagnostico</h1>
+      <p class="text-ios-second text-sm mt-1">Inteligencia Artificial I (SIS-0341) · UPDS 2026</p>
+    </div>
+
+    <div class="card p-5 mb-4">
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="bg-blue-50 rounded-xl p-3">
+          <p class="text-xl font-bold text-ios-blue">20</p>
+          <p class="text-xs text-ios-second mt-0.5">preguntas</p>
+        </div>
+        <div class="bg-orange-50 rounded-xl p-3">
+          <p class="text-xl font-bold text-orange-500">30</p>
+          <p class="text-xs text-ios-second mt-0.5">minutos</p>
+        </div>
+        <div class="bg-green-50 rounded-xl p-3">
+          <p class="text-xl font-bold text-ios-green">4</p>
+          <p class="text-xs text-ios-second mt-0.5">secciones</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-5 mb-4">
+      <h2 class="font-bold text-gray-800 mb-4">Datos del estudiante</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-ios-second uppercase tracking-wide block mb-1">Nombre completo *</label>
+          <input id="inp-nombre" type="text" placeholder="Ej. Ana Sofia Torres Vidal"
+            class="w-full border-2 border-ios-sep rounded-xl px-4 py-3 text-sm text-gray-800"
+            oninput="checkIntake()" onchange="checkIntake()"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-ios-second uppercase tracking-wide block mb-1">Codigo de estudiante *</label>
+          <input id="inp-codigo" type="text" placeholder="Ej. 2023-SIS-0042"
+            class="w-full border-2 border-ios-sep rounded-xl px-4 py-3 text-sm text-gray-800"
+            oninput="checkIntake()" onchange="checkIntake()"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-ios-second uppercase tracking-wide block mb-1">Correo institucional *</label>
+          <input id="inp-email" type="email" placeholder="codigo@upds.edu.bo"
+            class="w-full border-2 border-ios-sep rounded-xl px-4 py-3 text-sm text-gray-800"
+            oninput="checkIntake()" onchange="checkIntake()"/>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-ios-second uppercase tracking-wide block mb-1">Fecha y hora de inicio</label>
+          <input id="inp-fecha" type="datetime-local"
+            class="w-full border-2 border-ios-sep rounded-xl px-4 py-3 text-sm text-gray-800 bg-white cursor-text"
+            oninput="checkIntake()" onchange="checkIntake()"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-5 mb-5">
+      <h2 class="font-bold text-gray-800 mb-3">Declaracion de Honestidad</h2>
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4 text-xs text-blue-800 leading-relaxed">
+        <p class="font-bold mb-1">Actividad de Diagnostico — Inteligencia Artificial I (SIS-0341)</p>
+        <p>Esta es la <strong>Actividad de Diagnostico Inicial</strong> de la materia Inteligencia Artificial I. Su objetivo es medir tu nivel de conocimientos previos en: Fundamentos y Paradigmas de la IA (historia, razonamiento inductivo/deductivo, IA Simbolica vs No Simbolica); Problemas, Representacion del Conocimiento y Metodos de Busqueda (espacio de estados, backtracking, redes semanticas); Ingenieria del Conocimiento y Sistemas Expertos (motor de inferencia, encadenamiento, CLIPS/Prolog); e Inteligencia Artificial Aplicada (Machine Learning, matematica basica aplicada, metricas y Sistemas Agenticos). Esta actividad no otorga una calificacion oficial; su valor es diagnostico y formativo. <strong>Responde con honestidad</strong>, sin apoyo externo, para obtener una medicion precisa de tu nivel de partida.</p>
+      </div>
+      <label class="flex items-start gap-3 cursor-pointer group">
+        <input id="inp-consent" type="checkbox" onchange="toggleConsent(this.checked)" onclick="checkIntake()"
+          class="mt-0.5 w-5 h-5 flex-shrink-0 cursor-pointer"
+          style="accent-color:#007AFF"/>
+        <p class="text-sm text-gray-700 leading-relaxed">
+          Declaro que las respuestas que proporcione en esta actividad de diagnostico son <strong>completamente propias</strong>, basadas exclusivamente en mis conocimientos previos y sin apoyo externo, para que el resultado refleje fielmente mi nivel de partida en la materia.
+        </p>
+      </label>
+    </div>
+
+    <button id="btn-start" onclick="startExam()" disabled
+      class="w-full py-4 rounded-2xl font-bold text-base bg-gray-200 text-gray-400 transition-all cursor-not-allowed">
+      Completar todos los campos para continuar
+    </button>
+
+    <p class="text-center text-xs text-ios-second mt-4 pb-6">
+      M.Sc. Jimmy Nataniel Requena Llorentty · Inteligencia Artificial I (SIS-0341) · UPDS 2026
+    </p>
+  </div>
+</div>
+
+<div id="app-shell" style="display:none">
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-ios-sep">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <img id="hd-logo" alt="Logo UPDS" class="w-9 h-9 rounded-lg object-contain flex-shrink-0 border border-ios-sep bg-white p-0.5"/>
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-ios-second font-medium" id="hd-student">—</p>
+        <h1 class="text-sm font-bold text-gray-900 truncate">Actividad de Diagnostico — Inteligencia Artificial I</h1>
+      </div>
+      <div class="text-right shrink-0">
+        <p class="text-xs text-ios-second">Tiempo</p>
+        <p id="timer" class="text-lg font-bold text-gray-800 tabular-nums">60:00</p>
+      </div>
+    </div>
+    <div class="max-w-2xl mx-auto px-4 pb-3">
+      <div class="flex justify-between text-xs text-ios-second mb-1">
+        <span id="prog-label">Seccion 1 de 4</span>
+        <span id="prog-pct">0 / 20</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-bar" style="width:0%"></div></div>
+    </div>
+  </header>
+
+  <div class="sticky top-[92px] z-40 bg-ios-bg/95 backdrop-blur-sm py-2 border-b border-ios-sep">
+    <div class="max-w-2xl mx-auto px-3 flex gap-2 overflow-x-auto pb-0.5" style="scrollbar-width:none">
+      <button class="stab" id="tab-0" onclick="goSection(0)">— 1</button>
+      <button class="stab" id="tab-1" onclick="goSection(1)">— 2</button>
+      <button class="stab" id="tab-2" onclick="goSection(2)">— 3</button>
+      <button class="stab" id="tab-3" onclick="goSection(3)">— 4</button>
+    </div>
+  </div>
+
+  <main class="max-w-2xl mx-auto px-4 py-5 pb-32" id="main-content"></main>
+
+  <div id="bottom-nav" class="fixed bottom-0 inset-x-0 bg-white/90 backdrop-blur-md border-t border-ios-sep z-50">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex gap-3">
+      <button id="btn-prev" onclick="prevSection()" class="flex-1 py-3 rounded-2xl font-semibold text-sm border-2 border-ios-sep text-ios-second hover:bg-gray-50 transition-all">← Anterior</button>
+      <button id="btn-next" onclick="nextSection()" class="flex-1 py-3 rounded-2xl font-semibold text-sm bg-ios-blue text-white hover:bg-blue-600 transition-all active:scale-95 shadow-md shadow-blue-200">Siguiente →</button>
+      <button id="btn-submit" onclick="confirmSubmit()" style="display:none" class="flex-1 py-3 rounded-2xl font-semibold text-sm bg-ios-green text-white hover:bg-green-600 transition-all active:scale-95 shadow-md shadow-green-200">Entregar Actividad</button>
+    </div>
+  </div>
+</div>
+
+<div id="results-overlay" style="display:none" class="fixed inset-0 z-[100] bg-ios-bg overflow-y-auto">
+  <div class="max-w-2xl mx-auto px-4 py-8">
+
+    <div class="card p-7 text-center mb-4">
+      <p class="text-xs font-semibold tracking-widest text-ios-second uppercase mb-3">Resultado del Diagnostico</p>
+      <div class="score-ring w-36 h-36 rounded-full mx-auto mb-4 flex flex-col items-center justify-center border-8" id="score-ring">
+        <span class="text-4xl font-bold" id="score-num">--</span>
+        <span class="text-sm text-ios-second">/20</span>
+      </div>
+      <p class="text-2xl font-bold mb-1" id="score-label">--</p>
+      <p class="text-ios-second text-sm mb-3" id="score-sub">--</p>
+      <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-sm">
+        <div><p class="text-xs text-ios-second">Estudiante</p><p class="font-semibold text-gray-800 truncate" id="res-nombre">--</p></div>
+        <div><p class="text-xs text-ios-second">Codigo</p><p class="font-semibold text-gray-800" id="res-codigo">--</p></div>
+        <div><p class="text-xs text-ios-second">Nivel</p><p class="font-semibold" id="res-grade">--</p></div>
+      </div>
+    </div>
+
+    <div class="card p-5 mb-4">
+      <h2 class="font-bold text-gray-800 mb-3">Resultado por seccion</h2>
+      <div id="breakdown" class="space-y-3"></div>
+    </div>
+
+    <div class="card p-5 mb-4">
+      <h2 class="font-bold text-gray-800 mb-3">Analisis de Resultados por Tema</h2>
+      <p class="text-xs text-ios-second mb-4">Basado en tus respuestas, estas son las areas con mayor y menor dominio en esta evaluacion:</p>
+      <div id="insights-container" class="insights-grid"></div>
+      <div class="mt-4 p-3 bg-blue-50 rounded-lg text-xs text-blue-700">
+        <p class="font-semibold mb-1">Retroalimentacion completa disponible:</p>
+        <p>Descarga el PDF para ver cada pregunta con tu respuesta, la respuesta correcta y la justificacion detallada de todas las opciones.</p>
+      </div>
+    </div>
+
+    <button onclick="downloadPDF()" class="w-full py-4 rounded-2xl bg-ios-blue text-white font-bold text-sm mb-4 hover:bg-blue-600 transition-all active:scale-95 shadow-md shadow-blue-200">
+      Descargar Retroalimentacion Completa (PDF)
+    </button>
+
+    <div class="card p-5 border-2 border-green-300 bg-green-50 mb-4">
+      <div class="flex gap-3 items-start">
+        <span class="text-2xl flex-shrink-0">&#10003;</span>
+        <div>
+          <p class="font-bold text-green-800 text-sm mb-2">Evaluacion entregada correctamente</p>
+          <p class="text-xs text-green-700 leading-relaxed">
+            Tu Actividad de Diagnostico de Inteligencia Artificial I ha sido completada. Descarga la retroalimentacion completa para revisar cada pregunta, tu respuesta y la justificacion de la respuesta correcta y por que las otras opciones son incorrectas.
+          </p>
+          <p class="text-xs text-green-600 font-semibold mt-2">
+            Guarda el PDF como material de estudio y retroalimentacion de la Actividad de Diagnostico.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center text-xs text-ios-second pb-4">
+      M.Sc. Jimmy Nataniel Requena Llorentty · Inteligencia Artificial I (SIS-0341) · UPDS 2026
+    </p>
+  </div>
+</div>
+
+<script>
+const LOGO_DATA_URI = 'data:image/png;base64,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';
+const SECTIONS = [
+
+{ id:0, title:'Fundamentos y Paradigmas de la Inteligencia Artificial', icon:'🧠', color:'blue', type:'multiple',
+  desc:'Conferencia de Dartmouth \u00b7 Invierno de la IA \u00b7 Adaptabilidad \u00b7 Razonamiento inductivo y deductivo \u00b7 IA Simbolica vs No Simbolica \u00b7 Test de Turing \u00b7 Jerarquia IA-ML-Deep Learning \u00b7 Alucinaciones en LLMs',
+  questions:[
+    { text:'¿Cual de los siguientes hitos historicos marca el nacimiento oficial del termino "Inteligencia Artificial"?',
+      opts:['La publicacion del articulo sobre el Test de Turing (1950).','La Conferencia de Dartmouth (1956).','El resurgimiento estadistico impulsado por Big Data (2012).','El lanzamiento publico de los primeros LLMs (2022).'],
+      correct:1,
+      just:'La Conferencia de Dartmouth de 1956, organizada por John McCarthy, Marvin Minsky, Claude Shannon y Nathaniel Rochester, es reconocida historicamente como el evento donde se acuño y formalizo de manera oficial el termino "Inteligencia Artificial". El articulo de Turing (1950) sento bases filosoficas previas mediante el "Juego de la Imitacion", pero no acuño el termino ni fundo la disciplina como campo academico formal. El resurgimiento estadistico de 2012 (impulsado por Big Data y el exito de redes convolucionales en vision computacional) marca un hito posterior del renacimiento del conexionismo, no el nacimiento del campo. El lanzamiento publico de los LLMs en 2022 es un hito de popularizacion masiva reciente, siete decadas despues de la fundacion formal de la disciplina.'
+    },
+    { text:'¿A que se refiere historicamente el termino "Invierno de la IA" (AI Winter)?',
+      opts:['A los periodos del año donde las computadoras reducian su rendimiento por el clima.','A epocas de estancamiento donde se retiro el financiamiento y el interes academico debido a falsas expectativas que superaron las capacidades reales de la tecnologia.','Al colapso de los servidores globales provocado por los primeros virus informaticos.','Al proceso de enfriamiento requerido por el hardware avanzado de redes neuronales.'],
+      correct:1,
+      just:'Los inviernos de la IA ocurrieron cuando las promesas exageradas de los investigadores (por ejemplo, la traduccion automatica perfecta en los años 60 o los sistemas expertos comerciales de los 80) no se cumplieron en la practica dentro de los plazos anunciados, provocando severas crisis de reputacion y el retiro masivo de fondos economicos gubernamentales y privados para la investigacion. Las opciones A, C y D son distractores literales sin ningun sustento historico: no existe relacion entre el termino y el clima, los virus informaticos o el enfriamiento fisico del hardware.'
+    },
+    { text:'Si un agente inteligente es capaz de modificar su comportamiento de manera autonoma para mantener su eficacia operativa cuando ocurren variaciones imprevistas en su entorno, ¿que caracteristica de la IA esta demostrando?',
+      opts:['Racionalidad pura.','Deduccion logica.','Adaptabilidad.','Abduccion conceptual.'],
+      correct:2,
+      just:'La adaptabilidad se define especificamente como la capacidad intrinseca de un sistema para ajustarse y responder eficientemente ante cambios dinamicos y condiciones nuevas en su ambiente circundante, sin intervencion humana adicional. La racionalidad pura (opcion A) se refiere a la seleccion de la accion optima dada la informacion disponible, no a la capacidad de ajuste ante el cambio. La deduccion (opcion B) y la abduccion (opcion D) son tipos especificos de razonamiento logico, no caracteristicas generales de robustez conductual del agente frente a un entorno cambiante.'
+    },
+    { text:'¿Que tipo de razonamiento se aplica cuando se extrae una conclusion general y probabilistica a partir de la observacion repetida de casos particulares?',
+      opts:['Deduccion.','Abduccion.','Induccion.','Transduccion.'],
+      correct:2,
+      just:'El razonamiento inductivo transita desde observaciones especificas repetidas hacia generalizaciones conceptuales probables (no garantizadas logicamente), sirviendo como fundamento directo para el paradigma estadistico y el aprendizaje automatico moderno. La deduccion (opcion A) parte de una regla general para llegar a una conclusion particular con certeza logica absoluta. La abduccion (opcion B) infiere la explicacion mas plausible ante una observacion incompleta, sin garantia de verdad. La transduccion (opcion D) es un termino utilizado en aprendizaje automatico para razonar directamente de caso particular a caso particular sin pasar por una regla general intermedia, un concepto distinto y mucho menos central en esta discusion.'
+    },
+    { text:'¿Cual es el nucleo de la diferencia entre la IA Simbolica y la IA No Simbolica?',
+      opts:['La IA simbolica opera solo con cadenas de texto y la no simbolica opera exclusivamente con bases de datos SQL.','La IA simbolica requiere hardware de ultima generacion, mientras que la no simbolica se puede ejecutar en papel.','La IA simbolica procesa el conocimiento mediante representaciones logicas explicitas programadas por humanos; la IA no simbolica infiere patrones matematicos y estadisticos directamente de los datos.','La IA simbolica fue prohibida por la Union Europea y la no simbolica es la unica permitida por la OCDE.'],
+      correct:2,
+      just:'La IA simbolica se basa en estructurar el conocimiento de manera manual mediante simbolos y reglas logicas explicitas ("top-down"), mientras que la no simbolica se enfoca en el conexionismo y el procesamiento numerico-estadistico de datos para descubrir conocimiento de abajo hacia arriba ("bottom-up"). Las opciones A, B y D son afirmaciones fabricadas sin sustento tecnico ni regulatorio real: ninguno de los dos paradigmas esta definido por el tipo de almacenamiento de datos, por requisitos especificos de hardware, ni por ninguna prohibicion normativa europea u ocde existente.'
+    },
+    { text:'El Test de Turing, propuesto originalmente como el "Juego de la Imitacion" en 1950, evalua fundamentalmente la capacidad de una maquina para exhibir un comportamiento conversacional indistinguible del de un humano. ¿Cual de las siguientes es la critica MAS precisa que se le hace habitualmente a este test como medida de inteligencia?',
+      opts:['Que el test es imposible de superar por cualquier sistema computacional conocido hasta la fecha.','Que superar el test demuestra unicamente la capacidad de imitar convincentemente un comportamiento linguistico externo, sin garantizar la existencia de comprension, razonamiento o consciencia interna genuinos (el argumento de la "Habitacion China").','Que el test fue diseñado exclusivamente para evaluar la velocidad de procesamiento numerico de la maquina.','Que el test requiere obligatoriamente el uso de redes neuronales profundas para ser superado de forma valida.'],
+      correct:1,
+      just:'La critica mas influyente y citada al Test de Turing es el argumento de la "Habitacion China" (John Searle, 1980): un sistema puede manipular simbolos y producir respuestas linguisticamente convincentes siguiendo reglas sintacticas, sin que exista comprension semantica real del significado subyacente. Es decir, superar el test evalua el comportamiento observable (imitacion conductual), no garantiza estados mentales, comprension o consciencia genuina. La opcion A es falsa: varios chatbots modernos han superado versiones restringidas del test. La opcion C es falsa porque el test nunca tuvo relacion con la velocidad de calculo, sino con el comportamiento conversacional. La opcion D es falsa: el test es agnostico a la arquitectura tecnica utilizada, pues fue propuesto decadas antes de la existencia de las redes neuronales profundas.'
+    },
+    { text:'En terminos de la jerarquia conceptual estandar utilizada en la literatura (Russell & Norvig), ¿cual de las siguientes afirmaciones describe con mayor precision la relacion entre Inteligencia Artificial, Machine Learning y Deep Learning?',
+      opts:['Los tres terminos son sinonimos exactos que pueden intercambiarse libremente en cualquier contexto tecnico.','El Machine Learning es el campo mas amplio que contiene tanto a la Inteligencia Artificial como al Deep Learning.','La Inteligencia Artificial es la disciplina mas amplia; el Machine Learning es un subcampo de esta enfocado en aprender patrones a partir de datos; y el Deep Learning es a su vez un subcampo del Machine Learning basado especificamente en redes neuronales de multiples capas.','El Deep Learning y la Inteligencia Artificial son campos independientes y mutuamente excluyentes que no comparten tecnicas ni objetivos.'],
+      correct:2,
+      just:'La jerarquia estandar en la literatura del campo posiciona a la Inteligencia Artificial como la disciplina mas amplia (el objetivo general de construir sistemas con comportamiento inteligente); al Machine Learning como un subcampo especifico de la IA que aborda ese objetivo mediante el aprendizaje de patrones estadisticos a partir de datos (en lugar de reglas programadas manualmente); y al Deep Learning como un subcampo aun mas especifico dentro del Machine Learning, que utiliza redes neuronales artificiales de multiples capas ocultas para el aprendizaje de representaciones. La opcion A es falsa porque ignora las diferencias metodologicas y de alcance entre los tres terminos. La opcion B invierte la jerarquia real. La opcion D es falsa porque el Deep Learning es precisamente una tecnica dentro del abanico de metodos de la IA, no un campo separado de ella.'
+    },
+    { text:'En el contexto de los modelos de lenguaje de gran escala (LLMs), ¿cual de las siguientes afirmaciones distingue con mayor precision el fenomeno de "alucinacion" de otros tipos de error del modelo, como el sobreajuste (overfitting) o el sesgo (bias) de los datos de entrenamiento?',
+      opts:['La alucinacion ocurre exclusivamente cuando el servidor donde corre el modelo sufre una falla de hardware durante la inferencia.','La alucinacion es la generacion de informacion que suena plausible, coherente y segura en su formulacion, pero que es factualmente falsa o inventada, sin que necesariamente exista un patron sistematico de sesgo o un problema de generalizacion detras de esa salida en particular.','La alucinacion es identica al sobreajuste, ya que ambos fenomenos ocurren unicamente cuando el modelo memoriza literalmente el texto de sus datos de entrenamiento.','La alucinacion solo puede ocurrir en modelos de vision computacional, nunca en modelos exclusivamente de texto.'],
+      correct:1,
+      just:'La alucinacion se distingue especificamente por la combinacion de dos rasgos: (1) el contenido generado es incorrecto o inventado, y (2) se presenta con la misma fluidez y confianza superficial que una respuesta correcta, lo que dificulta su deteccion por parte del usuario. A diferencia del sobreajuste (que refleja una perdida de capacidad de generalizacion medible estadisticamente comparando error de entrenamiento vs error de prueba) o el sesgo (que refleja un patron sistematico heredado de los datos), la alucinacion puede ocurrir incluso en modelos bien entrenados y no sesgados, simplemente porque el modelo genera la secuencia de palabras estadisticamente mas probable sin un mecanismo interno de verificacion factual. La opcion A es falsa: no tiene relacion con fallas de hardware. La opcion C es falsa: son fenomenos conceptualmente distintos. La opcion D es falsa: la alucinacion esta ampliamente documentada en modelos exclusivamente de texto.'
+    },
+    { text:'Se plantea el siguiente argumento: "Todo Sistema Experto es un programa basado en reglas logicas explicitas. Este programa es un Sistema Experto. Por lo tanto, este programa es un programa basado en reglas logicas explicitas." ¿Que tipo de razonamiento formal se aplica en este argumento, y por que su conclusion es necesariamente valida?',
+      opts:['Es un razonamiento inductivo, ya que generaliza una conclusion probable a partir de la observacion repetida de multiples sistemas expertos.','Es un razonamiento deductivo valido (estructura de silogismo, modus ponens): si ambas premisas (la general y la particular) son ciertas, la conclusion se sigue de forma necesaria y logicamente garantizada, independientemente del contenido concreto del argumento.','Es un razonamiento abductivo, ya que se infiere la explicacion mas probable a partir de una observacion incompleta.','No se puede determinar la validez logica de este argumento sin conocer datos estadisticos adicionales sobre sistemas expertos reales.'],
+      correct:1,
+      just:'El argumento sigue la estructura clasica del modus ponens (una forma de razonamiento deductivo): dada una premisa mayor general ("todo A es B") y una premisa menor particular ("esto es A"), la conclusion ("esto es B") se sigue con certeza logica absoluta, sin depender de la frecuencia observada de casos ni de probabilidades. Esto contrasta con la induccion (opcion A), que parte de casos particulares observados repetidamente para generalizar una conclusion probable pero no garantizada; y con la abduccion (opcion C), que infiere la explicacion mas plausible ante una observacion incompleta, sin garantia de verdad. La opcion D es falsa: la validez de un silogismo deductivo depende unicamente de su estructura logica formal, no de datos estadisticos adicionales.'
+    }
+  ]
+},
+
+{ id:1, title:'Problemas, Representacion del Conocimiento y Metodos de Busqueda', icon:'\uD83E\uDDE9', color:'purple', type:'dragdrop',
+  desc:'Espacio de estados y operadores \u00b7 Entornos no observables y estocasticos \u00b7 Backtracking y Pila (DFS) \u00b7 Redes semanticas y frames \u00b7 Estado meta \u00b7 Fundamentos de algoritmos y bucles -- completa cada enunciado con el termino correcto',
+  questions:[
+    { before:'Al formalizar un problema clasico como un "Espacio de Estados", el conjunto de reglas que define las acciones validas permitidas para transformar un estado actual en un estado sucesor se denomina los ',
+      after:'.',
+      correct:'Operadores',
+      just:'Los operadores o acciones representan el conjunto de reglas que determinan como se transita de una configuracion o estado a otro dentro del mapa completo del problema. Se diferencian del estado meta (la condicion objetivo), del estado inicial (el punto de partida) y de la funcion de costo (que mide el gasto acumulado del recorrido, no las acciones disponibles en si mismas).'
+    },
+    { before:'Un agente diseñado para optimizar el trafico en los anillos de una ciudad opera en un entorno que se clasifica, a diferencia del ajedrez (observable y determinista), como ',
+      after:', ya que el agente carece de visibilidad total e instantanea de cada vehiculo y el comportamiento de los conductores introduce un alto grado de incertidumbre.',
+      correct:'No Observable y Estocastico',
+      just:'El trafico urbano es "no observable" porque el agente no posee visibilidad total e instantanea de cada vehiculo en la ciudad, y es "estocastico" porque el comportamiento de los conductores y los accidentes introducen un alto grado de aleatoriedad e incertidumbre en la evolucion del entorno, a diferencia del ajedrez, que es completamente observable (se ve todo el tablero) y determinista (cada movimiento produce un resultado unico y predecible).'
+    },
+    { before:'Para implementar un algoritmo de Busqueda en Profundidad (DFS), dado que el ultimo nodo descubierto debe ser el primero en expandirse, la estructura de datos lineal adecuada para almacenar la frontera de nodos pendientes es una ',
+      after:' (estructura LIFO).',
+      correct:'Pila (Stack)',
+      just:'DFS explora los caminos recorriendo la maxima profundidad posible antes de retroceder, lo que significa que el ultimo nodo descubierto debe ser el primero en expandirse, requiriendo una estructura tipo Pila (Stack, de acceso LIFO: Last In, First Out). Esto contrasta con BFS (Busqueda en Anchura), que requiere una Cola (Queue, FIFO) para expandir los nodos en el orden exacto en que fueron descubiertos.'
+    },
+    { before:'El algoritmo de busqueda que avanza por un camino exploratorio y, al llegar a un callejon sin salida que no cumple las restricciones, retrocede al estado anterior para intentar una alternativa, se denomina ',
+      after:' (busqueda con retroceso).',
+      correct:'Backtracking',
+      just:'El backtracking o busqueda con retroceso realiza una exploracion en profundidad, pero tiene la capacidad de deshacer la ultima accion realizada si detecta que esa ruta no conduce a una solucion valida, retornando al estado anterior para probar una rama alternativa antes de descartar el problema como irresoluble.'
+    },
+    { before:'Las estructuras como las redes de conceptos interconectados y los objetos con atributos y valores ("frames"), creadas manualmente por un experto humano, pertenecen historicamente a tecnicas de representacion del conocimiento dentro de la ',
+      after:' (a diferencia del aprendizaje estadistico bottom-up).',
+      correct:'IA Simbolica',
+      just:'Las redes semanticas (grafos de conceptos y relaciones) y los marcos o frames (estructuras de objetos con atributos y valores) son herramientas clasicas de la IA Simbolica para modelar el conocimiento humano explicito dentro de un software, en un enfoque top-down donde un experto humano codifica manualmente la estructura del conocimiento, a diferencia del enfoque no simbolico, que infiere patrones directamente de los datos.'
+    },
+    { before:'Dentro de la formalizacion estandar de un problema de busqueda como espacio de estados (Russell & Norvig), la condicion que indica formalmente que el problema ha sido resuelto -- es decir, el objetivo que el agente busca alcanzar -- se denomina el ',
+      after:', y se distingue tanto del estado inicial como de la funcion de costo del camino recorrido.',
+      correct:'Estado Meta',
+      just:'El estado meta (goal state) es, junto al estado inicial y los operadores, uno de los componentes formales indispensables para definir un problema como espacio de estados: representa la condicion objetivo cuya satisfaccion determina que la busqueda ha concluido exitosamente. Se diferencia del estado inicial (el punto de partida del recorrido), de los operadores (las acciones que permiten transitar entre estados) y de la funcion de costo (que mide el gasto acumulado del camino, no la condicion de exito en si misma).'
+    },
+    { before:'Independientemente del lenguaje de programacion o la arquitectura de hardware utilizada, la definicion clasica en ciencias de la computacion para una secuencia finita, ordenada y ejecutable de pasos diseñada para resolver un problema especifico -- como recorrer un espacio de estados hasta alcanzar el estado meta -- se conoce como ',
+      after:'.',
+      correct:'Algoritmo',
+      just:'Un algoritmo es, por definicion, una secuencia finita y bien ordenada de instrucciones ejecutables que resuelve un problema en un numero determinado (o determinable) de pasos, independientemente del lenguaje de programacion, el hardware o el dominio de aplicacion especifico en el que se implemente -- ya sea un algoritmo de busqueda en un espacio de estados, un algoritmo de ordenamiento o un modelo de Machine Learning entrenado mediante descenso de gradiente. Esta definicion es agnostica de la tecnologia: no depende de un lenguaje particular ni de un tipo de hardware especifico, sino de la estructura logica formal de la secuencia de pasos.'
+    },
+    { before:'La estructura de control de flujo que permite repetir la ejecucion de un bloque de instrucciones mientras se siga cumpliendo una condicion booleana -- fundamental, por ejemplo, para implementar la iteracion continua de un algoritmo de busqueda hasta encontrar el estado meta o agotar la frontera de nodos -- se denomina bucle ',
+      after:'.',
+      correct:'While',
+      just:'El bucle "while" es la estructura de control diseñada especificamente para repetir un bloque de instrucciones de forma indefinida mientras una condicion logica booleana se evalue como verdadera, a diferencia de estructuras condicionales simples como "if-else" (que ejecutan un bloque una unica vez segun una condicion, sin repeticion) o de las funciones y clases (que son mecanismos de organizacion y encapsulamiento de codigo, no de repeticion). Este tipo de iteracion es la base logica de multiples algoritmos de busqueda y recorrido de espacios de estados, donde el proceso continua hasta satisfacer una condicion de parada, por ejemplo, alcanzar el estado meta o vaciar la frontera de nodos pendientes.'
+    },
+    { before:'De las siguientes nociones de programacion -- listas, diccionarios, arboles y bucles iterativos -- la unica que NO constituye una estructura de datos, sino una estructura de control que dirige el flujo de ejecucion sin almacenar ni organizar informacion por si misma, es el bucle ',
+      after:'.',
+      correct:'For',
+      just:'Un bucle "for" es una estructura de control de flujo que dirige cuantas veces y bajo que condiciones se repite un bloque de codigo, pero no almacena, organiza ni estructura datos por si mismo. En cambio, listas, diccionarios y arboles son estructuras de datos genuinas, diseñadas especificamente para almacenar colecciones de informacion con relaciones de acceso, orden o jerarquia definidas: acceso secuencial en listas, pares clave-valor en diccionarios, y relaciones jerarquicas padre-hijo en arboles. Confundir una estructura de control con una estructura de datos es un error conceptual comun en el aprendizaje inicial de programacion.'
+    }
+  ]
+},
+
+{ id:2, title:'Ingenieria del Conocimiento y Sistemas Expertos', icon:'\uD83D\uDCDA', color:'green', type:'truefalse',
+  desc:'Motor de inferencia \u00b7 Encadenamiento hacia adelante y hacia atras \u00b7 Factores de certeza \u00b7 CLIPS y Prolog \u00b7 Cuello de botella del conocimiento \u00b7 Explicabilidad (XAI) vs cajas negras',
+  questions:[
+    { text:'Segun la arquitectura clasica de un Sistema Experto, el motor de inferencia es el componente responsable de almacenar de forma permanente los hechos especificos de cada caso particular consultado por el usuario, mientras que la base de conocimiento es el componente que procesa esos hechos aplicando las reglas logicas para derivar nuevas conclusiones.',
+      correct:false,
+      just:'FALSO. La arquitectura esta invertida: el motor de inferencia es el componente que procesa las reglas logicas de la base de conocimiento junto con los hechos de la memoria de trabajo para derivar nuevas conclusiones (actua como el "cerebro" del sistema, ejecutando el razonamiento). La base de conocimiento, en cambio, almacena las reglas y el conocimiento general del dominio (relativamente estable), mientras que la memoria de trabajo almacena los hechos especificos y temporales de cada caso consultado. Intercambiar estos roles es un error conceptual frecuente: la base de conocimiento no "procesa" nada por si misma, y el motor de inferencia no es un simple almacen de datos.'
+    },
+    { text:'Cuando un Sistema Experto de diagnostico industrial inicia su razonamiento a partir de los sintomas actuales observados en una maquina (los hechos disponibles) y aplica reglas logicas de forma consecutiva hasta llegar a determinar la falla especifica (la conclusion o meta), este mecanismo de inferencia se denomina encadenamiento hacia atras (Backward Chaining).',
+      correct:false,
+      just:'FALSO. El escenario descrito -- partir de los hechos conocidos (los sintomas observados) y aplicar reglas consecutivamente hasta alcanzar una conclusion (el diagnostico) -- corresponde exactamente al encadenamiento hacia adelante (Forward Chaining), no al encadenamiento hacia atras. El Backward Chaining opera en sentido inverso: parte de una hipotesis o meta tentativa (por ejemplo, "sospecho que la falla es X") y retrocede buscando evidencia en los hechos disponibles que confirme o refute esa hipotesis especifica, un enfoque tipico de sistemas de diagnostico dirigidos por hipotesis en lugar de sistemas dirigidos por datos.'
+    },
+    { text:'Los Factores de Certeza utilizados en el diseño de Sistemas Expertos basados en reglas permiten cuantificar y gestionar el razonamiento inexacto y la confianza limitada en las premisas del experto humano, precisamente porque en la practica real las reglas y los hechos no siempre son absolutamente binarios o ciertos al 100%.',
+      correct:true,
+      just:'VERDADERO. En la ingenieria del conocimiento de la vida real, las reglas y hechos no siempre son binarios o absolutos; los factores de certeza permiten asignar valores numericos a la duda para calcular la veracidad de las conclusiones derivadas, gestionando asi el razonamiento inexacto que caracteriza a muchos dominios expertos reales (diagnostico medico, evaluacion de riesgos, entre otros).'
+    },
+    { text:'CLIPS (desarrollado originalmente por la NASA) y Prolog (basado en logica de predicados) representan el estandar historico de la industria para programar de forma nativa sistemas basados en reglas de produccion, a diferencia de librerias como Pandas o Scikit-learn, que pertenecen al ecosistema del Machine Learning estadistico moderno.',
+      correct:true,
+      just:'VERDADERO. CLIPS (desarrollado por la NASA para sistemas de produccion) y Prolog (basado en logica de predicados) son las herramientas de referencia historica clave en la evolucion de la IA simbolica y los sistemas expertos basados en reglas. Pandas y Scikit-learn, en cambio, son librerias de Python del ecosistema de ciencia de datos y Machine Learning estadistico, un paradigma tecnologico y metodologico distinto que no se basa en reglas logicas explicitas sino en el aprendizaje de patrones a partir de datos.'
+    },
+    { text:'La principal diferencia entre un Ingeniero del Conocimiento y un programador de software tradicional radica en que el primero se dedica a extraer, formalizar y estructurar el conocimiento cognitivo (heuristicas, reglas mentales) de un experto humano para trasladarlo a un motor de reglas, mientras que el segundo codifica directamente algoritmos funcionales sin ese proceso de elicitacion de conocimiento experto.',
+      correct:true,
+      just:'VERDADERO. Mientras que el desarrollo clasico de software codifica algoritmos funcionales directos a partir de especificaciones tecnicas, la Ingenieria del Conocimiento requiere interactuar extensivamente con el experto humano para mapear sus heuristicas mentales complejas -- muchas veces implicitas o dificiles de verbalizar -- hacia un formato de reglas procesable por un Sistema Basado en Conocimiento.'
+    },
+    { text:'Un sistema experto que utiliza reglas explicitas del tipo "si-entonces" definidas manualmente por un especialista humano constituye un ejemplo de IA Simbolica; en cambio, un modelo de regresion logistica entrenado a partir de datos historicos y una red neuronal profunda entrenada con millones de imagenes constituyen ambos ejemplos de IA No Simbolica, ya que infieren sus reglas de decision directamente de los datos en lugar de recibirlas programadas explicitamente por un humano.',
+      correct:true,
+      just:'VERDADERO. La distincion fundamental entre ambos paradigmas no es la complejidad matematica del modelo, sino el origen de sus reglas de decision: en los sistemas expertos simbolicos, un especialista humano formula y codifica explicitamente las reglas logicas "si-entonces" que gobiernan el razonamiento del sistema (enfoque top-down). En la regresion logistica y en las redes neuronales profundas, en cambio, los parametros y patrones de decision se infieren automaticamente a partir del analisis estadistico de grandes volumenes de datos historicos (enfoque bottom-up, conexionista), sin que un humano programe manualmente cada regla de clasificacion. Ambos enfoques no simbolicos comparten este rasgo distintivo aunque difieran enormemente en su arquitectura interna.'
+    },
+    { text:'El "cuello de botella de la adquisicion del conocimiento" (knowledge acquisition bottleneck) es un desafio historico de la Ingenieria del Conocimiento que se refiere unicamente a limitaciones de almacenamiento en disco duro para guardar grandes bases de reglas, y no a dificultades relacionadas con la comunicacion entre el experto humano y el ingeniero del conocimiento.',
+      correct:false,
+      just:'FALSO. El "cuello de botella de la adquisicion del conocimiento" es uno de los desafios historicos mas documentados de la Ingenieria del Conocimiento clasica, y se refiere precisamente a la dificultad de extraer, articular y formalizar el conocimiento tacito o intuitivo de un experto humano -- heuristicas que el experto aplica sin poder siempre explicarlas verbalmente de forma completa -- hacia un formato de reglas explicitas procesable por un motor de inferencia. No tiene ninguna relacion con limitaciones de almacenamiento en disco duro, las cuales son un problema de infraestructura tecnica completamente distinto y en general trivial en comparacion con la dificultad cognitiva y comunicativa de la elicitacion del conocimiento experto.'
+    },
+    { text:'Una de las ventajas comparativas tradicionales de los Sistemas Expertos simbolicos frente a los modelos modernos de Deep Learning es que, al basarse en reglas logicas explicitas, permiten trazar y explicar de forma directa la cadena de razonamiento que llevo a una conclusion especifica, mientras que las redes neuronales profundas suelen funcionar como "cajas negras" (black box) dificiles de interpretar directamente.',
+      correct:true,
+      just:'VERDADERO. Esta es precisamente una de las ventajas historicas mas citadas de los sistemas simbolicos basados en reglas: dado que cada conclusion se deriva mediante una cadena explicita y trazable de reglas logicas aplicadas paso a paso (por ejemplo, mediante forward o backward chaining), es posible mostrarle al usuario exactamente que reglas se activaron y por que se llego a determinada conclusion. Las redes neuronales profundas, en cambio, codifican el conocimiento de forma distribuida en millones de pesos numericos ajustados durante el entrenamiento, lo que dificulta enormemente explicar de forma directa e intuitiva por que el modelo produjo una salida especifica -- de ahi el termino "caja negra" y el auge reciente del campo de la IA Explicable (XAI) que busca precisamente mitigar esta limitacion.'
+    }
+  ]
+},
+
+{ id:3, title:'IA Aplicada: Machine Learning, Matematica y Sistemas Agenticos', icon:'\uD83D\uDCCA', color:'orange', type:'multiselect',
+  desc:'Clasificacion vs Regresion \u00b7 Overfitting y Varianza \u00b7 Validacion Cruzada \u00b7 Recall y Probabilidad \u00b7 Agentes Explicadores basados en LLM -- selecciona las que correspondan',
+  questions:[
+    { text:'Respecto al cambio de paradigma entre los Sistemas Expertos clasicos y el Machine Learning moderno, y su tratamiento metodologico subyacente, ¿cuales de las siguientes afirmaciones son CORRECTAS? Selecciona las 3 que correspondan.',
+      opts:[
+        'En el enfoque clasico (Sistemas Expertos) se ingresan reglas y datos para obtener respuestas; en Machine Learning se ingresan datos y respuestas historicas para que el sistema aprenda y genere las reglas de forma automatizada.',
+        'Este cambio de paradigma invierte el flujo tradicional del desarrollo de software: en lugar de que un humano codifique la logica explicitamente, el algoritmo deduce las relaciones matematicas directamente analizando grandes volumenes de datos historicos.',
+        'La validacion cruzada (cross-validation) durante el entrenamiento se utiliza para evaluar la robustez y estabilidad del modelo dividiendo los datos en multiples subconjuntos (folds), evitando que las metricas de precision dependan de una unica separacion arbitraria de los datos.',
+        'Machine Learning elimina por completo la necesidad de escribir codigo de programacion, ya que todo el proceso de entrenamiento y despliegue de modelos se realiza mediante interfaces exclusivamente visuales sin ninguna linea de codigo.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones describen correctamente el nucleo del cambio de paradigma y una practica metodologica fundamental asociada: (A) el flujo clasico ingresa reglas+datos para obtener respuestas, mientras Machine Learning ingresa datos+respuestas historicas para generar las reglas automaticamente; (B) esto efectivamente invierte el proceso tradicional de desarrollo de software, donde el algoritmo -- no el programador -- deduce las relaciones matematicas subyacentes a partir de los datos; (C) la validacion cruzada es la tecnica estandar para evaluar rigurosamente la estabilidad de un modelo evitando sesgos de una particion arbitraria unica de entrenamiento/prueba. La opcion D es FALSA: aunque existen herramientas de "AutoML" con interfaces visuales, el desarrollo, ajuste, limpieza de datos y despliegue de modelos de Machine Learning en la practica profesional real requiere extensivamente codigo de programacion; afirmar lo contrario es una simplificacion excesiva e incorrecta del proceso real.'
+    },
+    { text:'Un banco desea predecir si un solicitante de microcredito entrara en mora (Si/No) mediante un modelo de clasificacion; una constructora desea calcular el valor de venta estimado en dolares de un departamento mediante un modelo de regresion lineal simple (y = mx + b). ¿Cuales de las siguientes afirmaciones sobre estos escenarios son CORRECTAS? Selecciona las 3 que correspondan.',
+      opts:[
+        'El primer escenario (prediccion de mora Si/No) corresponde a un problema de Clasificacion, ya que la variable objetivo es una etiqueta discreta y categorica.',
+        'El segundo escenario (estimacion del valor de venta en dolares) corresponde a un problema de Regresion, ya que la variable objetivo es un valor numerico continuo.',
+        'En la ecuacion de la regresion lineal simple utilizada en el segundo escenario, el parametro "m" representa la pendiente de la recta (la tasa de cambio del valor estimado por cada unidad adicional de la variable predictora), mientras que "b" representa el intercepto en el eje Y.',
+        'Ambos escenarios son ejemplos de problemas de Clustering (agrupamiento no supervisado), ya que en ambos casos el objetivo es descubrir grupos ocultos de clientes o propiedades sin ninguna variable objetivo definida previamente.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones son correctas: (A) predecir una etiqueta binaria discreta (Si/No de mora) es la definicion estandar de un problema de Clasificacion supervisada; (B) predecir un valor numerico continuo (precio en dolares) es la definicion estandar de un problema de Regresion supervisada; (C) en la ecuacion y = mx + b de una recta de regresion, "m" es efectivamente la pendiente (cuanto cambia "y" por cada unidad de "x") y "b" el intercepto donde la recta cruza el eje Y, la notacion algebraica estandar. La opcion D es FALSA: ambos escenarios tienen una variable objetivo claramente definida y conocida de antemano (mora Si/No; precio en dolares), lo cual los clasifica como problemas de aprendizaje SUPERVISADO, no de Clustering; el Clustering es una tecnica de aprendizaje NO supervisado que se aplica cuando no existe una variable objetivo predefinida.'
+    },
+    { text:'Un modelo predictivo entrenado para un banco obtiene un error casi nulo sobre los datos de entrenamiento, pero comete numerosos errores al evaluarse sobre solicitantes nuevos que nunca vio durante el entrenamiento. Al analizar sus datos de entrenamiento historicos, se observa ademas una varianza muy alta en los montos de los prestamos otorgados. ¿Cuales de las siguientes afirmaciones son CORRECTAS respecto a este escenario? Selecciona las 3 que correspondan.',
+      opts:[
+        'El fenomeno descrito (error casi nulo en entrenamiento, alto error en datos nuevos) se denomina Overfitting o Sobreajuste: el modelo memorizo el ruido y las particularidades especificas de los datos de entrenamiento, perdiendo su capacidad de generalizar.',
+        'La varianza, en terminos estadisticos generales, mide la dispersion de los datos respecto a su valor promedio (media); una varianza alta en los montos de prestamos indica que estos valores se alejan considerablemente entre si respecto a su media.',
+        'La validacion cruzada (cross-validation) es una tecnica util para detectar tempranamente el sobreajuste, ya que evalua el modelo sobre multiples particiones de los datos en lugar de una unica division fija de entrenamiento y prueba.',
+        'El sobreajuste se soluciona unicamente aumentando la complejidad del modelo (por ejemplo, agregando mas capas o parametros), ya que un modelo mas complejo siempre generaliza mejor sobre datos nuevos.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones son correctas: (A) esta es la definicion exacta del Overfitting: el modelo memoriza el ruido y las particularidades del conjunto de entrenamiento en lugar de aprender patrones generalizables, por lo que su rendimiento se degrada severamente ante datos nuevos; (B) la varianza es, en efecto, la medida estadistica estandar de dispersion de un conjunto de datos respecto a su media -- una varianza alta en los montos de prestamos simplemente describe que estos valores estan muy dispersos entre si; (C) la validacion cruzada, al evaluar el modelo sobre multiples subconjuntos (folds) en lugar de una unica particion, permite detectar si el buen desempeño observado depende artificialmente de una division favorable especifica de los datos, una señal habitual de sobreajuste. La opcion D es FALSA y contradice un principio fundamental del Machine Learning: aumentar la complejidad de un modelo (mas parametros, mas capas) tipicamente EMPEORA el sobreajuste en lugar de solucionarlo, ya que un modelo mas complejo tiene mayor capacidad de memorizar el ruido especifico de los datos de entrenamiento; las soluciones reales al sobreajuste incluyen regularizacion, mas datos de entrenamiento, o reducir la complejidad del modelo.'
+    },
+    { text:'Un modelo de deteccion de fraude bancario identifica correctamente 90 de 100 casos de fraude reales durante una evaluacion (recall = 0.90), pero un analista de negocio sin formacion tecnica necesita comprender que significa esta metrica y por que es relevante para la toma de decisiones. ¿Cuales de las siguientes afirmaciones sobre esta metrica y su comunicacion son CORRECTAS? Selecciona las 3 que correspondan.',
+      opts:[
+        'El recall (sensibilidad) se calcula como verdaderos positivos dividido entre la suma de verdaderos positivos y falsos negativos; en este caso, 90 / (90+10) = 0.90.',
+        'Un recall de 0.90 significa que el modelo detecto correctamente el 90% de los casos de fraude realmente existentes, dejando sin detectar (falsos negativos) al 10% restante de los fraudes reales.',
+        'Un "Agente Explicador" basado en un LLM puede traducir esta metrica estadistica abstracta (0.90 de recall) en una explicacion narrativa comprensible para el analista de negocio, sin reemplazar el calculo matematico realizado por el algoritmo estadistico original.',
+        'Un recall de 0.90 garantiza automaticamente que el modelo tambien tiene una precision (precision) de 0.90, ya que ambas metricas son matematicamente identicas y siempre coinciden en cualquier modelo de clasificacion.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones son correctas: (A) esta es la formula estandar del recall (verdaderos positivos / (verdaderos positivos + falsos negativos)), aplicada correctamente al caso descrito; (B) es la interpretacion correcta de esa formula en terminos de negocio: 90 de cada 100 fraudes reales fueron detectados, 10 quedaron sin detectar; (C) el rol de un Agente Explicador basado en LLM es precisamente traducir salidas numericas y metricas estadisticas complejas en explicaciones de negocio comprensibles para audiencias no tecnicas, sin sustituir el calculo estadistico riguroso realizado por el modelo predictivo subyacente. La opcion D es FALSA: recall y precision son metricas matematicamente distintas que miden aspectos diferentes del desempeño de un clasificador (el recall mide que proporcion de los positivos reales fueron detectados; la precision mide que proporcion de las predicciones positivas del modelo fueron realmente correctas); un modelo puede tener un recall alto y una precision baja simultaneamente, por ejemplo si genera muchos falsos positivos ademas de detectar casi todos los fraudes reales, por lo que ambas metricas NO son intercambiables ni coinciden necesariamente.'
+    },
+    { text:'Un modelo de Machine Learning entrenado para un banco asigna una probabilidad de 0 a que un cliente especifico entre en mora, y una probabilidad de 1 a que otro cliente distinto entre en mora. ¿Cuales de las siguientes afirmaciones sobre la interpretacion de estas probabilidades son CORRECTAS? Selecciona las 3 que correspondan.',
+      opts:[
+        'En la escala estandar de probabilidad (de 0 a 1) utilizada por estos modelos, un valor de 0 indica que el evento se considera imposible segun el modelo, mientras que un valor de 1 indica que el evento se considera seguro de ocurrir.',
+        'En la practica real de los modelos predictivos de riesgo crediticio, es extremadamente inusual observar probabilidades exactas de 0 o 1, ya que la mayoria de los modelos producen estimaciones intermedias que reflejan incertidumbre genuina sobre el comportamiento futuro del cliente.',
+        'Estas probabilidades individuales por cliente son distintas de metricas agregadas de evaluacion del modelo como el recall o la precision, las cuales se calculan sobre el conjunto completo de predicciones y resultados reales, no sobre un unico cliente aislado.',
+        'Una probabilidad de mora de 0.5 asignada a un cliente significa necesariamente que el banco debe rechazar automaticamente su solicitud de credito sin ninguna consideracion adicional de politica de riesgo.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones son correctas: (A) en la escala de probabilidad estandar de 0 a 1, el valor 0 corresponde a un evento imposible y el valor 1 a un evento seguro, por definicion matematica; (B) en la practica real, los modelos de riesgo crediticio raramente producen probabilidades extremas exactas, ya que estos modelos estan diseñados para capturar incertidumbre genuina a partir de patrones estadisticos de comportamiento, por lo que la gran mayoria de sus salidas son valores intermedios; (C) el recall y la precision son metricas de evaluacion agregadas que se calculan comparando el conjunto completo de predicciones del modelo contra los resultados reales observados, un concepto distinto de la probabilidad individual asignada a un unico cliente. La opcion D es FALSA: una probabilidad de 0.5 no determina automaticamente una decision de negocio; la decision de aprobar o rechazar un credito depende de un umbral de decision (threshold) definido por la politica de riesgo de la institucion, que puede considerar ademas otros factores de negocio, regulatorios o eticos ademas de la probabilidad estadistica cruda.'
+    },
+    { text:'En el pipeline analitico hibrido descrito en el curso, un "Agente Explicador" basado en un Modelo de Lenguaje (LLM) se ubica al final del proceso, despues de que un modelo estadistico tradicional (por ejemplo, Random Forest) genero sus predicciones. ¿Cuales de las siguientes afirmaciones sobre este rol son CORRECTAS? Selecciona las 3 que correspondan.',
+      opts:[
+        'El Agente Explicador utiliza capacidades de IA generativa para traducir las salidas numericas y metricas estadisticas complejas del modelo en explicaciones narrativas comprensibles para la toma de decisiones humanas.',
+        'El Agente Explicador no reemplaza los calculos matematicos de prediccion realizados por el algoritmo estadistico (como Random Forest); su funcion es posterior y complementaria, orientada a la interpretacion y comunicacion de los resultados.',
+        'Esta arquitectura hibrida aprovecha las fortalezas complementarias de ambos paradigmas: la precision estadistica del modelo predictivo tradicional y la capacidad de comunicacion en lenguaje natural del modelo generativo.',
+        'El Agente Explicador reemplaza por completo la necesidad del algoritmo estadistico de Random Forest, ya que el propio LLM puede calcular las predicciones numericas finales sin ningun modelo estadistico adicional.'
+      ],
+      correct:[0,1,2],
+      just:'Las tres primeras afirmaciones describen correctamente la arquitectura de un pipeline analitico hibrido bien diseñado: (A) el Agente Explicador aprovecha la IA generativa especificamente para la tarea de traduccion de resultados numericos a lenguaje natural comprensible; (B) su funcion es estrictamente posterior a la prediccion estadistica, sin reemplazar el calculo matematico riguroso del modelo predictivo; (C) esta arquitectura combina deliberadamente las fortalezas de cada paradigma -- precision numerica del modelo estadistico especializado y fluidez comunicativa del modelo generativo -- en lugar de forzar a un unico modelo a cumplir ambas funciones. La opcion D es FALSA y describe un antipatron de diseño: reemplazar el modelo estadistico especializado por un LLM para el calculo numerico de las predicciones finales generalmente produce resultados menos precisos, menos auditables y menos consistentes que un modelo estadistico validado especificamente para esa tarea predictiva.'
+    }
+  ]
+}
+
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const QUESTIONS_PER_SECTION = 5;
+
+function buildActiveSection(sec) {
+  const s = JSON.parse(JSON.stringify(sec));
+  // Banco de preguntas ampliado: se toma una muestra aleatoria de N preguntas
+  // del pool completo de la seccion en cada intento, para que el examen
+  // varie entre estudiantes e intentos.
+  const n = Math.min(QUESTIONS_PER_SECTION, s.questions.length);
+  s.questions = shuffle(s.questions).slice(0, n);
+  if (s.type === 'multiple') {
+    s.questions = s.questions.map(q => {
+      const indexed = q.opts.map((opt, i) => ({ opt, i }));
+      const sh = shuffle(indexed);
+      const newCorrect = sh.findIndex(x => x.i === q.correct);
+      return { ...q, opts: sh.map(x => x.opt), correct: newCorrect };
+    });
+  } else if (s.type === 'multiselect') {
+    s.questions = s.questions.map(q => {
+      const indexed = q.opts.map((opt, i) => ({ opt, i }));
+      const sh = shuffle(indexed);
+      const correctSet = new Set(q.correct);
+      const newCorrect = sh.reduce((acc, x, ni) => { if (correctSet.has(x.i)) acc.push(ni); return acc; }, []);
+      return { ...q, opts: sh.map(x => x.opt), correct: newCorrect };
+    });
+  } else if (s.type === 'dragdrop') {
+    // El banco de palabras se construye dinamicamente a partir de las
+    // preguntas efectivamente seleccionadas en este intento (no de un
+    // listado estatico), para que coincida siempre 1 a 1 con los espacios
+    // en blanco mostrados.
+    s.bankWords = shuffle(s.questions.map(q => q.correct));
+  }
+  return s;
+}
+
+let ACTIVE_SECTIONS = [];
+
+const CLRS = {
+  blue:  {tab:'#007AFF', badge:'bg-blue-100 text-blue-700'},
+  purple:{tab:'#AF52DE', badge:'bg-purple-100 text-purple-700'},
+  green: {tab:'#34C759', badge:'bg-green-100 text-green-700'},
+  orange:{tab:'#FF9500', badge:'bg-orange-100 text-orange-700'},
+  teal:  {tab:'#5AC8FA', badge:'bg-cyan-100 text-cyan-700'},
+  red:   {tab:'#FF3B30', badge:'bg-red-100 text-red-700'},
+};
+
+let state = {
+  screen: 'intake',
+  student: null,
+  current: 0,
+  answers: null,
+  submitted: false,
+  seconds: 30*60,
+  timerInterval: null,
+  selectedChip: null,
+  consent: false,
+};
+
+function formatDateTimeLocal(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatDateTimeForDisplay(value) {
+  const date = value ? new Date(value) : new Date();
+  return date.toLocaleString('es-BO', {dateStyle:'full', timeStyle:'short'});
+}
+
+function checkIntake() {
+  const n = document.getElementById('inp-nombre').value.trim();
+  const c = document.getElementById('inp-codigo').value.trim();
+  const eEl = document.getElementById('inp-email');
+  const e = eEl ? eEl.value.trim() : '';
+  // Validación permisiva: acepta cualquier texto con @ y al menos un punto después
+  const emailOk = e.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const f = document.getElementById('inp-fecha').value;
+  const consentInput = document.getElementById('inp-consent');
+  state.consent = consentInput ? consentInput.checked : state.consent;
+  const ok = n && c && emailOk && f && state.consent;
+  const btn = document.getElementById('btn-start');
+  if (!btn) return;
+  if (ok) {
+    btn.disabled = false;
+    btn.style.background = '#007AFF';
+    btn.style.color = '#fff';
+    btn.className = 'w-full py-4 rounded-2xl font-bold text-base transition-all active:scale-95 cursor-pointer shadow-md';
+    btn.textContent = 'Comenzar Diagnostico ▶';
+  } else {
+    btn.disabled = true;
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.className = 'w-full py-4 rounded-2xl font-bold text-base bg-gray-200 text-gray-400 transition-all cursor-not-allowed';
+    btn.textContent = 'Completar todos los campos para continuar';
+  }
+}
+
+function toggleConsent(checked) {
+  state.consent = typeof checked === 'boolean' ? checked : !state.consent;
+  const input = document.getElementById('inp-consent');
+  if (input) input.checked = state.consent;
+  const box = document.getElementById('consent-box');
+  if (box) {
+    if (state.consent) {
+      box.style.background = '#007AFF';
+      box.style.borderColor = '#007AFF';
+      box.innerHTML = '<svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4L4.5 7.5L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    } else {
+      box.style.background = '';
+      box.style.borderColor = '';
+      box.innerHTML = '';
+    }
+  }
+  checkIntake();
+}
+
+function initializeIntakeScreen() {
+  const intakeLogo = document.getElementById('intake-logo');
+  if (intakeLogo) intakeLogo.src = LOGO_DATA_URI;
+  const hdLogo = document.getElementById('hd-logo');
+  if (hdLogo) hdLogo.src = LOGO_DATA_URI;
+  document.getElementById('inp-fecha').value = formatDateTimeLocal(new Date());
+  checkIntake();
+  // Forzar re-evaluación después de que el browser procese todos los valores iniciales
+  setTimeout(checkIntake, 100);
+  var _poll = setInterval(function() {
+    var el = document.getElementById('intake-screen');
+    if (!el || el.style.display === 'none') { clearInterval(_poll); return; }
+    checkIntake();
+  }, 250);
+}
+
+function startExam() {
+  const n = document.getElementById('inp-nombre').value.trim();
+  const c = document.getElementById('inp-codigo').value.trim();
+  const e = document.getElementById('inp-email').value.trim();
+  const f = document.getElementById('inp-fecha').value;
+  const emailOk = e.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  if (!n||!c||!emailOk||!f||!state.consent) return;
+
+  state.student = { nombre:n, codigo:c, email:e, startTime: formatDateTimeForDisplay(f) };
+  ACTIVE_SECTIONS = shuffle(SECTIONS).map(buildActiveSection);
+  state.answers = ACTIVE_SECTIONS.map(sec => {
+    if (sec.type === 'multiselect') {
+      return Array(sec.questions.length).fill(null).map(() => []);
+    } else {
+      return Array(sec.questions.length).fill(null);
+    }
+  });
+
+  document.getElementById('hd-student').textContent = `${n} · ${c}`;
+  document.getElementById('intake-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = '';
+  startTimer();
+  render();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeIntakeScreen);
+} else {
+  initializeIntakeScreen();
+}
+
+function startTimer() {
+  state.timerInterval = setInterval(()=>{
+    state.seconds--;
+    const m = String(Math.floor(state.seconds/60)).padStart(2,'0');
+    const s = String(state.seconds%60).padStart(2,'0');
+    const el = document.getElementById('timer');
+    if (el) { el.textContent=`${m}:${s}`; if(state.seconds<=300) el.classList.add('text-ios-red','font-black'); }
+    if (state.seconds<=0){ clearInterval(state.timerInterval); confirmSubmit(true); }
+  },1000);
+}
+
+function countAnswered(){
+  let n=0;
+  ACTIVE_SECTIONS.forEach((sec,si)=>{
+    sec.questions.forEach((_,qi)=>{
+      const a=state.answers[si][qi];
+      if(sec.type==='multiselect') { if(a&&a.length>0) n++; }
+      else if(a!==null) n++;
+    });
+  });
+  return n;
+}
+
+function updateProgress(){
+  const ans=countAnswered();
+  document.getElementById('progress-bar').style.width=(ans/20*100)+'%';
+  document.getElementById('prog-pct').textContent=`${ans} / 20`;
+  document.getElementById('prog-label').textContent=`Seccion ${state.current+1} de 4`;
+}
+
+function updateTabs(){
+  ACTIVE_SECTIONS.forEach((sec,i)=>{
+    const tab=document.getElementById(`tab-${i}`);
+    if(!tab) return;
+    tab.textContent = `${sec.icon} ${sec.title.split(' ')[0]}`;
+    tab.className='stab';
+    if(i===state.current){
+      tab.classList.add('active');
+      tab.style.background=CLRS[sec.color].tab;
+      tab.style.borderColor=CLRS[sec.color].tab;
+    } else {
+      tab.style.background=''; tab.style.borderColor='';
+      const a=state.answers[i];
+      const done = sec.type==='multiselect' ? a.some(x=>x&&x.length>0) : a.some(x=>x!==null);
+      if(done) tab.classList.add('done');
+    }
+  });
+}
+
+function render(){ updateTabs(); updateProgress(); updateNavButtons(); renderSection(state.current); }
+
+function updateNavButtons(){
+  const prev=document.getElementById('btn-prev');
+  const next=document.getElementById('btn-next');
+  const sub=document.getElementById('btn-submit');
+  if(prev) prev.disabled=state.current===0;
+  if(next&&sub){
+    if(state.current===ACTIVE_SECTIONS.length-1){ next.style.display='none'; sub.style.display=''; }
+    else { next.style.display=''; sub.style.display='none'; }
+  }
+}
+
+function renderSection(idx, scrollMode){
+  const sec=ACTIVE_SECTIONS[idx];
+  if(!sec) return;
+  const col=CLRS[sec.color];
+  const main=document.getElementById('main-content');
+  const prevScroll = scrollMode === 'keep' ? window.scrollY : null;
+  let h=`<div class="section-in"><div class="card p-5 mb-5"><div class="flex items-start gap-3"><span class="text-3xl">${sec.icon}</span><div><div class="flex items-center gap-2 mb-1 flex-wrap"><h2 class="text-xl font-bold text-gray-900">${sec.title}</h2><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${col.badge}">${sec.type==='multiple'?'Opcion multiple (1 correcta)':sec.type==='multiselect'?'Seleccion multiple (2+ correctas)':sec.type==='truefalse'?'Verdadero / Falso':'Completar parrafos'}</span></div><p class="text-xs text-ios-second">${sec.desc}</p></div></div></div>`;
+  if(sec.type==='multiple') h+=renderMultiple(sec,idx,col);
+  else if(sec.type==='multiselect') h+=renderMultiSelect(sec,idx,col);
+  else if(sec.type==='truefalse') h+=renderTrueFalse(sec,idx,col);
+  else h+=renderDragDrop(sec,idx,col);
+  h+=`</div>`;
+  main.innerHTML=h;
+  if (prevScroll !== null) {
+    requestAnimationFrame(() => window.scrollTo({top: prevScroll}));
+  } else if (scrollMode !== false) {
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  if(sec.type==='dragdrop') initDragDrop(idx);
+}
+
+function renderMultiple(sec,si,col){
+  let h='<div class="space-y-4">';
+  sec.questions.forEach((q,qi)=>{
+    const ans=state.answers[si][qi]; const sub=state.submitted;
+    h+=`<div class="card p-5"><div class="flex gap-3 mb-4"><span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${col.badge}">${qi+1}</span><p class="text-gray-800 font-medium leading-snug text-sm">${q.text}</p></div><div class="space-y-2">`;
+    q.opts.forEach((opt,oi)=>{
+      let cls='opt p-3 flex items-start gap-3';
+      let circleStyle='width:20px;height:20px;border-radius:99px;border:2px solid #D1D5DB;flex-shrink:0;margin-top:2px';
+      let circleInner='';
+      if(!sub&&ans===oi){ cls+=' sel'; circleStyle='width:20px;height:20px;border-radius:99px;border:2px solid #007AFF;background:#007AFF;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center'; circleInner='<span style="width:8px;height:8px;background:#fff;border-radius:99px;display:block"></span>'; }
+      if(sub&&oi===q.correct){ cls+=' ok'; circleStyle='width:20px;height:20px;border-radius:99px;background:#34C759;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center'; circleInner='<span style="color:#fff;font-size:11px;font-weight:bold">&#10003;</span>'; }
+      if(sub&&ans===oi&&oi!==q.correct){ cls+=' fail'; circleStyle='width:20px;height:20px;border-radius:99px;background:#FF3B30;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center'; circleInner='<span style="color:#fff;font-size:11px;font-weight:bold">&#10007;</span>'; }
+      const icon=`<span class="opt-circle" data-opt-circle="${si}-${qi}-${oi}" style="${circleStyle}">${circleInner}</span>`;
+      h+=`<div class="${cls}" data-opt="${si}-${qi}-${oi}" onclick="${sub?'':'selectSingle('+si+','+qi+','+oi+')'}">${icon}<span class="text-sm text-gray-800">${opt}</span></div>`;
+    });
+    if(sub) h+=`<div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${ans===q.correct?'bg-green-50 text-green-800':'bg-red-50 text-red-800'}"><span class="font-bold">${ans===q.correct?'&#10003; Correcto':'&#10007; Incorrecto &mdash; la respuesta era: &ldquo;'+q.opts[q.correct]+'&rdquo;'}</span><span class="block mt-1 opacity-80">&#128161; ${q.just}</span></div>`;
+    h+=`</div></div>`;
+  });
+  return h+'</div>';
+}
+
+function selectSingle(si,qi,oi){
+  if(state.submitted) return;
+  state.answers[si][qi]=oi;
+  const q=ACTIVE_SECTIONS[si].questions[qi];
+  q.opts.forEach((_,i)=>{
+    const el=document.querySelector('[data-opt="'+si+'-'+qi+'-'+i+'"]');
+    if(!el) return;
+    const isSel=i===oi;
+    el.className='opt p-3 flex items-start gap-3'+(isSel?' sel':'');
+    const circle=el.querySelector('[data-opt-circle]');
+    if(circle){
+      if(isSel){
+        circle.style.cssText='width:20px;height:20px;border-radius:99px;border:2px solid #007AFF;background:#007AFF;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center';
+        circle.innerHTML='<span style="width:8px;height:8px;background:#fff;border-radius:99px;display:block"></span>';
+      } else {
+        circle.style.cssText='width:20px;height:20px;border-radius:99px;border:2px solid #D1D5DB;background:transparent;flex-shrink:0;margin-top:2px';
+        circle.innerHTML='';
+      }
+    }
+  });
+  updateProgress();
+}
+
+function renderMultiSelect(sec,si,col){
+  let h=`<div class="space-y-4"><div class="flex items-center gap-2 px-1"><span class="w-5 h-5 rounded bg-purple-100 flex items-center justify-center text-purple-700 text-xs flex-shrink-0">&#9745;</span><p class="text-xs text-ios-second">Selecciona <strong>todas</strong> las opciones correctas. Solo obtienes el punto si marcas exactamente las correctas.</p></div>`;
+  sec.questions.forEach((q,qi)=>{
+    const sel=state.answers[si][qi]||[]; const sub=state.submitted;
+    const correct=new Set(q.correct);
+    const allOk = sel.length===q.correct.length && q.correct.every(c=>sel.includes(c));
+    h+=`<div class="card p-5"><div class="flex gap-3 mb-4"><span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${col.badge}">${qi+1}</span><p class="text-gray-800 font-medium leading-snug text-sm">${q.text}</p></div><div class="space-y-2">`;
+    q.opts.forEach((opt,oi)=>{
+      const isSelected=sel.includes(oi);
+      const isCorrect=correct.has(oi);
+      let cls='opt p-3 flex items-start gap-3';
+      let boxCls='cb-box mt-0.5';
+      let boxInner='';
+      if(!sub){
+        if(isSelected){ cls+=' sel'; boxCls+=' checked'; boxInner='<svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+      } else {
+        if(isSelected&&isCorrect)  { cls+=' ok';     boxCls+=' ok-check';     boxInner='<svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+        if(isSelected&&!isCorrect) { cls+=' fail';   boxCls+=' fail-check';   boxInner='<span style="color:white;font-size:10px;font-weight:bold">&#10007;</span>'; }
+        if(!isSelected&&isCorrect) { cls+=' missed'; boxCls+=' missed-check'; boxInner='<span style="color:white;font-size:10px;font-weight:bold">!</span>'; }
+      }
+      h+=`<div class="${cls}" data-mopt="${si}-${qi}-${oi}" onclick="${sub?'':'toggleMulti('+si+','+qi+','+oi+')'}"><span class="opt-cb ${boxCls}" data-cb="${si}-${qi}-${oi}">${boxInner}</span><span class="text-sm text-gray-800">${opt}</span></div>`;
+    });
+    if(sub){
+      h+=`<div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${allOk?'bg-green-50 text-green-800':'bg-red-50 text-red-800'}"><span class="font-bold">${allOk?'&#10003; Todas las correctas seleccionadas':'&#10007; Seleccion incorrecta o incompleta'}</span><span class="block mt-1 opacity-80">&#128161; ${q.just}</span></div>`;
+    } else {
+      h+=`<p class="text-xs text-ios-second mt-2 pl-1" data-count="${si}-${qi}">Seleccionadas: ${sel.length} de ${q.correct.length} necesarias</p>`;
+    }
+    h+=`</div></div>`;
+  });
+  return h+'</div>';
+}
+
+function toggleMulti(si,qi,oi){
+  if(state.submitted) return;
+  const arr=state.answers[si][qi]||[];
+  const idx=arr.indexOf(oi);
+  if(idx>=0) arr.splice(idx,1); else arr.push(oi);
+  state.answers[si][qi]=arr;
+  const isSel=arr.includes(oi);
+  const el=document.querySelector('[data-mopt="'+si+'-'+qi+'-'+oi+'"]');
+  if(el){
+    el.className='opt p-3 flex items-start gap-3'+(isSel?' sel':'');
+    const cb=el.querySelector('[data-cb]');
+    if(cb){
+      if(isSel){
+        cb.className='opt-cb cb-box checked mt-0.5';
+        cb.innerHTML='<svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      } else {
+        cb.className='opt-cb cb-box mt-0.5';
+        cb.innerHTML='';
+      }
+    }
+  }
+  const counter=document.querySelector('[data-count="'+si+'-'+qi+'"]');
+  if(counter){
+    const q=ACTIVE_SECTIONS[si].questions[qi];
+    counter.textContent='Seleccionadas: '+arr.length+' de '+q.correct.length+' necesarias';
+  }
+  updateProgress();
+}
+
+function renderTrueFalse(sec,si,col){
+  let h='<div class="space-y-4">';
+  sec.questions.forEach((q,qi)=>{
+    const ans=state.answers[si][qi]; const sub=state.submitted;
+    let tCls='tf flex-1', fCls='tf flex-1';
+    if(!sub){ if(ans===true) tCls+=' sel-true'; if(ans===false) fCls+=' sel-false'; }
+    else {
+      if(q.correct===true)  tCls+=' ok'; else tCls+=(ans===true?' fail':'');
+      if(q.correct===false) fCls+=' ok'; else fCls+=(ans===false?' fail':'');
+    }
+    h+=`<div class="card p-5"><div class="flex gap-3 mb-4"><span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${col.badge}">${qi+1}</span><p class="text-gray-800 font-medium leading-snug text-sm">${q.text}</p></div><div class="flex gap-3"><div class="${tCls}" data-tf="${si}-${qi}-true" onclick="${sub?'':'selectTF('+si+','+qi+',true)'}">&#10003; Verdadero</div><div class="${fCls}" data-tf="${si}-${qi}-false" onclick="${sub?'':'selectTF('+si+','+qi+',false)'}">&#10007; Falso</div></div>`;
+    if(sub){ const ok=ans===q.correct;
+      h+=`<div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${ok?'bg-green-50 text-green-800':'bg-red-50 text-red-800'}"><span class="font-bold">${ok?'&#10003; Correcto':'&#10007; La respuesta es '+(q.correct?'Verdadero':'Falso')}</span><span class="block mt-1 opacity-80">&#128161; ${q.just}</span></div>`;
+    }
+    h+=`</div>`;
+  });
+  return h+'</div>';
+}
+
+function selectTF(si,qi,val){
+  if(state.submitted) return;
+  state.answers[si][qi]=val;
+  const trueEl=document.querySelector('[data-tf="'+si+'-'+qi+'-true"]');
+  const falseEl=document.querySelector('[data-tf="'+si+'-'+qi+'-false"]');
+  if(trueEl) trueEl.className='tf flex-1'+(val===true?' sel-true':'');
+  if(falseEl) falseEl.className='tf flex-1'+(val===false?' sel-false':'');
+  updateProgress();
+}
+
+function renderDragDrop(sec,si,col){
+  const used=state.answers[si].filter(a=>a!==null);
+  const hasActive = !!state.selectedChip;
+  let bank=`<div id="word-bank-sticky" class="card p-4 mb-4" style="position:sticky;top:140px;z-index:30;box-shadow:0 4px 20px rgba(0,0,0,.13);transition:box-shadow .2s ease"><div class="flex items-center justify-between mb-2 gap-2"><p class="text-xs font-semibold text-ios-second uppercase tracking-wide">Banco de palabras</p>${hasActive?`<span class="text-xs text-ios-blue font-semibold animate-pulse">Desplazate y toca el espacio en blanco</span>`:`<span class="text-xs text-ios-second">Toca una palabra para seleccionarla</span>`}</div><div class="flex flex-wrap gap-2">`;
+  sec.bankWords.forEach(w=>{
+    const isUsed   = used.includes(w);
+    const isActive = state.selectedChip===w;
+    let cls='chip';
+    if(isUsed)   cls+=' used';
+    if(isActive) cls+=' active';
+    bank+=`<span class="${cls}" onclick="chipClick(this.dataset.word)" data-word="${w}">${w}</span>`;
+  });
+  bank+=`</div></div>`;
+  let qs='<div class="space-y-4">';
+  sec.questions.forEach((q,qi)=>{
+    const placed=state.answers[si][qi]; const sub=state.submitted;
+    let bCls='blank', bTxt=placed||'toca aqui';
+    if(placed) bCls+=' ready';
+    if(sub&&placed){ bCls=placed===q.correct?'blank ok':'blank fail'; }
+    qs+=`<div class="card p-5"><div class="flex gap-3 mb-3"><span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${col.badge}">${qi+1}</span><p class="text-xs font-semibold text-ios-second uppercase tracking-wide mt-1.5">Completa el enunciado</p></div><p class="text-gray-800 text-sm leading-relaxed">${q.before}<span class="${bCls}" id="blank-${si}-${qi}" onclick="blankClick(${si},${qi})">${bTxt}</span>${q.after}</p>`;
+    if(sub&&placed){ const ok=placed===q.correct;
+      qs+=`<div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${ok?'bg-green-50 text-green-800':'bg-red-50 text-red-800'}"><span class="font-bold">${ok?'&#10003; Correcto':'&#10007; La palabra correcta es: '+q.correct}</span><span class="block mt-1 opacity-80">&#128161; ${q.just}</span></div>`;
+    }
+    qs+=`</div>`;
+  });
+  return bank+qs+'</div>';
+}
+
+function chipClick(w){
+  if(state.submitted) return;
+  const used=state.answers[state.current].filter(a=>a!==null);
+  if(used.includes(w)&&state.selectedChip!==w) return;
+  state.selectedChip=state.selectedChip===w?null:w;
+  renderSection(state.current,'keep');
+}
+
+function blankClick(si,qi){
+  if(state.submitted||!state.selectedChip) return;
+  state.answers[si][qi]=state.selectedChip;
+  const blank=document.getElementById(`blank-${si}-${qi}`);
+  if(blank){
+    blank.textContent=state.selectedChip;
+    blank.classList.add('ready');
+  }
+  state.selectedChip=null;
+  updateProgress();
+  renderSection(state.current,'keep');
+}
+
+function initDragDrop(idx){}
+
+function goSection(idx){ if(idx<0||idx>=ACTIVE_SECTIONS.length) return; state.current=idx; state.selectedChip=null; render(); }
+function prevSection(){ if(state.current>0){ state.current--; state.selectedChip=null; render(); } }
+function nextSection(){ if(state.current<ACTIVE_SECTIONS.length-1){ state.current++; state.selectedChip=null; render(); } }
+
+function confirmSubmit(auto=false){
+  if(!auto){
+    showConfirmModal('¿Deseas entregar la actividad?', 'No podrás volver atrás. Las preguntas sin responder quedarán en blanco.', function(){
+      doSubmit();
+    });
+    return;
+  }
+  doSubmit();
+}
+
+function showConfirmModal(title, message, onConfirm){
+  // Eliminar modal previo si existe
+  var prev = document.getElementById('confirm-modal');
+  if(prev) prev.remove();
+
+  var modal = document.createElement('div');
+  modal.id = 'confirm-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)';
+  modal.innerHTML = '<div style="background:#fff;border-radius:20px;padding:28px 24px;max-width:340px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center">' +
+    '<div style="font-size:2rem;margin-bottom:12px">📋</div>' +
+    '<p style="font-weight:700;font-size:1rem;color:#1a1a1a;margin:0 0 8px">' + title + '</p>' +
+    '<p style="font-size:.85rem;color:#6C6C70;line-height:1.5;margin:0 0 24px">' + message + '</p>' +
+    '<div style="display:flex;gap:10px">' +
+      '<button id="modal-cancel" style="flex:1;padding:13px;border-radius:13px;border:2px solid #E5E5EA;background:#fff;font-weight:600;font-size:.9rem;color:#6C6C70;cursor:pointer">Cancelar</button>' +
+      '<button id="modal-confirm" style="flex:1;padding:13px;border-radius:13px;border:none;background:#34C759;color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 4px 14px rgba(52,199,89,.35)">Entregar</button>' +
+    '</div></div>';
+
+  document.body.appendChild(modal);
+
+  document.getElementById('modal-cancel').onclick = function(){
+    modal.remove();
+  };
+  document.getElementById('modal-confirm').onclick = function(){
+    modal.remove();
+    onConfirm();
+  };
+  // Cerrar al tocar el fondo
+  modal.addEventListener('click', function(e){
+    if(e.target === modal) modal.remove();
+  });
+}
+
+function doSubmit(){
+  clearInterval(state.timerInterval);
+  state.submitted=true;
+
+  const correct = ACTIVE_SECTIONS.reduce((sum, sec, si) => {
+    return sum + sec.questions.filter((q, qi) => {
+      const ans = state.answers[si][qi];
+      if (sec.type === 'multiselect') {
+        const ansSet = new Set(ans);
+        const corrSet = new Set(q.correct);
+        return ansSet.size === corrSet.size && [...corrSet].every(c => ansSet.has(c));
+      } else if (sec.type === 'truefalse' || sec.type === 'multiple' || sec.type === 'dragdrop') {
+        return ans === q.correct;
+      }
+      return false;
+    }).length;
+  }, 0);
+
+  const total = ACTIVE_SECTIONS.reduce((sum, s) => sum + s.questions.length, 0);
+  const pct = Math.round((correct / total) * 100);
+
+  const ring = document.getElementById('score-ring');
+  if(ring){ ring.style.borderColor = pct>=80?'#34C759':pct>=60?'#FF9500':'#FF3B30'; }
+  document.getElementById('score-num').textContent = correct;
+  document.getElementById('score-label').textContent = pct + '% — ' + (pct>=80?'Excelente':pct>=60?'Bueno':pct>=40?'Regular':'Necesita refuerzo');
+  document.getElementById('score-sub').textContent = correct + ' de ' + total + ' respuestas correctas';
+  document.getElementById('res-nombre').textContent = state.student.nombre;
+  document.getElementById('res-codigo').textContent = state.student.codigo;
+  document.getElementById('res-grade').textContent = pct + '% (' + (pct>=80?'Avanzado':pct>=60?'Intermedio':pct>=40?'Basico':'Inicial') + ')';
+
+  let breakdown = '';
+  ACTIVE_SECTIONS.forEach((sec, si) => {
+    const sectionCorrect = sec.questions.filter((q, qi) => {
+      const ans = state.answers[si][qi];
+      if (sec.type === 'multiselect') {
+        const ansSet = new Set(ans);
+        const corrSet = new Set(q.correct);
+        return ansSet.size === corrSet.size && [...corrSet].every(c => ansSet.has(c));
+      } else if (sec.type === 'truefalse' || sec.type === 'multiple' || sec.type === 'dragdrop') {
+        return ans === q.correct;
+      }
+    }).length;
+    const pctSec = Math.round((sectionCorrect / sec.questions.length) * 100);
+    breakdown += '<div class="p-3 rounded-lg bg-gray-50 flex justify-between items-center"><span><strong>' + sec.icon + ' ' + sec.title + '</strong><br><span class="text-xs text-ios-second">' + sectionCorrect + '/' + sec.questions.length + ' correctas</span></span><span class="text-lg font-bold ' + (pctSec>=75?'text-green-600':pctSec>=50?'text-orange-600':'text-red-600') + '">' + pctSec + '%</span></div>';
+  });
+  document.getElementById('breakdown').innerHTML = breakdown;
+
+  const insights = generateInsights(ACTIVE_SECTIONS, state.answers);
+  let insightsHtml = '';
+  insights.forEach((insight) => {
+    insightsHtml += '<div class="insight-card ' + insight.level + '"><div class="ic-title">' + insight.topic + '</div><div class="ic-text">' + insight.recommendation + '</div></div>';
+  });
+  document.getElementById('insights-container').innerHTML = insightsHtml || '<p class="text-ios-second text-xs">Analisis en progreso...</p>';
+
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('results-overlay').style.display = '';
+  window.scrollTo({top:0});
+}
+
+function generateInsights(sections, answers) {
+  const insights = [];
+  const scoreBySection = sections.map((sec, si) => {
+    const correct = sec.questions.filter((q, qi) => {
+      const ans = answers[si][qi];
+      if (sec.type === 'multiselect') {
+        const ansSet = new Set(ans);
+        const corrSet = new Set(q.correct);
+        return ansSet.size === corrSet.size && [...corrSet].every(c => ansSet.has(c));
+      } else {
+        return ans === q.correct;
+      }
+    }).length;
+    return { section: sec.title, icon: sec.icon, score: (correct / sec.questions.length) * 100 };
+  });
+
+  scoreBySection.sort((a, b) => a.score - b.score);
+  scoreBySection.slice(0, 2).forEach(item => {
+    insights.push({ level: 'high', topic: item.icon + ' ' + item.section, recommendation: 'Area de refuerzo prioritario. Revisar el material del bloque correspondiente y practicar con ejercicios adicionales antes de continuar con el curso.' });
+  });
+  scoreBySection.slice(2, 4).forEach(item => {
+    insights.push({ level: 'medium', topic: item.icon + ' ' + item.section, recommendation: 'Area de mejora. Se recomienda revisar los conceptos clave y reforzar con la bibliografia del curso.' });
+  });
+  scoreBySection.slice(4).forEach(item => {
+    insights.push({ level: 'low', topic: item.icon + ' ' + item.section, recommendation: 'Buen dominio de este tema. Mantener el nivel y profundizar con los casos practicos del bloque.' });
+  });
+  return insights;
+}
+
+function buildDetailedFeedbackHTML() {
+  let html = '<div style="margin-top:40px;border-top:3px solid #007AFF;padding-top:30px">';
+  html += '<h2 style="font-size:20px;font-weight:700;color:#007AFF;margin-bottom:6px">Retroalimentacion Detallada por Pregunta</h2>';
+  html += '<p style="font-size:12px;color:#666;margin-bottom:24px">Para cada pregunta: tu respuesta, la respuesta correcta y la justificacion de todas las opciones.</p>';
+
+  ACTIVE_SECTIONS.forEach((sec, si) => {
+    html += '<div style="margin-bottom:28px">';
+    html += '<div style="background:#007AFF;color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;margin-bottom:14px">' + sec.icon + ' ' + sec.title + '</div>';
+
+    sec.questions.forEach((q, qi) => {
+      const ans = state.answers[si][qi];
+      let isCorrect = false;
+      if (sec.type === 'multiselect') {
+        const ansSet = new Set(ans);
+        const corrSet = new Set(q.correct);
+        isCorrect = ansSet.size === corrSet.size && [...corrSet].every(c => ansSet.has(c));
+      } else {
+        isCorrect = ans === q.correct;
+      }
+
+      const bc = isCorrect ? '#34C759' : '#FF3B30';
+      const bg = isCorrect ? '#F0FFF4' : '#FFF5F5';
+      html += '<div style="border:1px solid #e5e5ea;border-left:5px solid ' + bc + ';border-radius:10px;padding:14px;margin-bottom:12px;background:' + bg + ';page-break-inside:avoid">';
+      html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">';
+      html += '<span style="background:#007AFF;color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex-shrink:0">' + (qi+1) + '</span>';
+      html += '<span style="font-weight:700;font-size:12px;color:' + (isCorrect?'#1A7A34':'#C0392B') + '">' + (isCorrect?'CORRECTA':'INCORRECTA') + '</span>';
+      html += '</div>';
+
+      if (sec.type === 'dragdrop') {
+        html += '<p style="font-size:12px;color:#333;margin-bottom:10px;line-height:1.6"><strong>Enunciado:</strong> ' + q.before + '[___]' + q.after + '</p>';
+      } else {
+        html += '<p style="font-size:12px;color:#333;margin-bottom:10px;line-height:1.6;font-weight:600">' + q.text + '</p>';
+      }
+
+      html += '<div style="margin-bottom:10px">';
+      if (sec.type === 'multiple') {
+        q.opts.forEach((opt, oi) => {
+          const isMine = ans === oi, isRight = oi === q.correct;
+          let ob='#f5f5f5',obb='#ddd',olc='#888',ol='';
+          if(isMine&&isRight){ob='#E8F8EE';obb='#34C759';olc='#1A7A34';ol='Tu respuesta — CORRECTA';}
+          else if(isMine&&!isRight){ob='#FFF0EE';obb='#FF3B30';olc='#C0392B';ol='Tu respuesta — INCORRECTA';}
+          else if(!isMine&&isRight){ob='#FFF5E6';obb='#FF9500';olc='#c07000';ol='Respuesta correcta (no seleccionada)';}
+          html += '<div style="background:'+ob+';border:1px solid '+obb+';border-radius:6px;padding:7px 10px;margin-bottom:5px">';
+          if(ol) html += '<div style="font-size:10px;font-weight:700;color:'+olc+';margin-bottom:2px">'+ol+'</div>';
+          html += '<div style="font-size:11px;color:#333">'+opt+'</div></div>';
+        });
+      } else if (sec.type === 'multiselect') {
+        const cs = new Set(q.correct);
+        q.opts.forEach((opt, oi) => {
+          const isSel=(ans||[]).includes(oi), isRight=cs.has(oi);
+          let ob='#f9f9f9',obb='#e5e5ea',olc='#aaa',ol='';
+          if(isSel&&isRight){ob='#E8F8EE';obb='#34C759';olc='#1A7A34';ol='Seleccionada — CORRECTA';}
+          if(isSel&&!isRight){ob='#FFF0EE';obb='#FF3B30';olc='#C0392B';ol='Seleccionada — INCORRECTA (no debia marcarse)';}
+          if(!isSel&&isRight){ob='#FFF5E6';obb='#FF9500';olc='#c07000';ol='No seleccionada — DEBIA MARCARSE';}
+          if(!isSel&&!isRight){ol='No seleccionada — correcto omitirla';}
+          html += '<div style="background:'+ob+';border:1px solid '+obb+';border-radius:6px;padding:7px 10px;margin-bottom:5px">';
+          if(ol) html += '<div style="font-size:10px;font-weight:700;color:'+olc+';margin-bottom:2px">'+ol+'</div>';
+          html += '<div style="font-size:11px;color:#333">'+opt+'</div></div>';
+        });
+      } else if (sec.type === 'truefalse') {
+        [{val:true,lbl:'Verdadero'},{val:false,lbl:'Falso'}].forEach(ch => {
+          const isMine=ans===ch.val, isRight=q.correct===ch.val;
+          let ob='#f5f5f5',obb='#ddd',olc='#888',ol='';
+          if(isMine&&isRight){ob='#E8F8EE';obb='#34C759';olc='#1A7A34';ol='Tu respuesta — CORRECTA';}
+          else if(isMine&&!isRight){ob='#FFF0EE';obb='#FF3B30';olc='#C0392B';ol='Tu respuesta — INCORRECTA';}
+          else if(!isMine&&isRight){ob='#FFF5E6';obb='#FF9500';olc='#c07000';ol='Respuesta correcta';}
+          html += '<div style="background:'+ob+';border:1px solid '+obb+';border-radius:6px;padding:7px 10px;margin-bottom:5px">';
+          if(ol) html += '<div style="font-size:10px;font-weight:700;color:'+olc+';margin-bottom:2px">'+ol+'</div>';
+          html += '<div style="font-size:11px;color:#333">'+ch.lbl+'</div></div>';
+        });
+      } else if (sec.type === 'dragdrop') {
+        const sa=ans||'(sin respuesta)', ok=ans===q.correct;
+        html += '<div style="background:'+(ok?'#E8F8EE':'#FFF0EE')+';border:1px solid '+(ok?'#34C759':'#FF3B30')+';border-radius:6px;padding:7px 10px;margin-bottom:5px">';
+        html += '<div style="font-size:10px;font-weight:700;color:'+(ok?'#1A7A34':'#C0392B')+';margin-bottom:2px">'+(ok?'Tu respuesta — CORRECTA':'Tu respuesta — INCORRECTA')+'</div>';
+        html += '<div style="font-size:11px;color:#333">Respondiste: <strong>'+sa+'</strong></div></div>';
+        if(!ok){
+          html += '<div style="background:#FFF5E6;border:1px solid #FF9500;border-radius:6px;padding:7px 10px;margin-bottom:5px">';
+          html += '<div style="font-size:10px;font-weight:700;color:#c07000;margin-bottom:2px">Respuesta correcta</div>';
+          html += '<div style="font-size:11px;color:#333"><strong>'+q.correct+'</strong></div></div>';
+        }
+      }
+      html += '</div>';
+      html += '<div style="background:#F0F4FF;border-left:4px solid #007AFF;border-radius:0 8px 8px 0;padding:10px 12px;font-size:11px;color:#333;line-height:1.7">';
+      html += '<strong style="color:#007AFF">Retroalimentacion:</strong> ' + q.just;
+      html += '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function downloadPDF() {
+  const correctBySection = ACTIVE_SECTIONS.map((sec, si) => {
+    const c = sec.questions.filter((q, qi) => {
+      const ans = state.answers[si][qi];
+      if (sec.type === 'multiselect') {
+        const ansSet = new Set(ans); const corrSet = new Set(q.correct);
+        return ansSet.size === corrSet.size && [...corrSet].every(c => ansSet.has(c));
+      } else { return ans === q.correct; }
+    }).length;
+    return Math.round((c / sec.questions.length) * 100);
+  });
+
+  const scoreNum = document.getElementById('score-num').textContent;
+  const scoreLabel = document.getElementById('score-label').textContent;
+  const insightsData = generateInsights(ACTIVE_SECTIONS, state.answers);
+
+  let html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Retroalimentacion Actividad de Diagnostico - Inteligencia Artificial I</title>';
+  html += '<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:24px;background:#f5f5f5;color:#333;margin:0}';
+  html += '.w{max-width:920px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 10px rgba(0,0,0,.1)}';
+  html += '.hd{text-align:center;margin-bottom:24px;border-bottom:3px solid #007AFF;padding-bottom:18px}';
+  html += '.hd h1{margin:0 0 6px;color:#1a1a1a;font-size:24px}.hd .sub{color:#007AFF;font-size:15px;font-weight:700}.hd .auth{color:#666;font-size:12px;margin-top:4px}';
+  html += '.ig{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}';
+  html += '.ib{padding:11px 14px;background:#f9f9fb;border-radius:8px;border-left:3px solid #007AFF}';
+  html += '.ib b{color:#007AFF;display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}';
+  html += '.ib span{font-size:13px;font-weight:600;color:#1a1a1a}';
+  html += '.sc{text-align:center;margin:22px 0;padding:22px;background:linear-gradient(135deg,#007AFF,#005ACC);border-radius:14px;color:#fff}';
+  html += '.sn{font-size:50px;font-weight:900;margin:6px 0;line-height:1}.sl{font-size:14px;font-weight:600;opacity:.9}';
+  html += '.st{font-size:16px;font-weight:700;color:#333;margin:22px 0 10px;padding-bottom:5px;border-bottom:2px solid #E5E5EA}';
+  html += '.cb{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}';
+  html += '.bi{display:flex;flex-direction:column;align-items:center}';
+  html += '.ba{width:100%;height:90px;background:#E5E5EA;border-radius:5px 5px 0 0;position:relative}';
+  html += '.bf{background:linear-gradient(180deg,#007AFF,#004D99);width:100%;border-radius:5px 5px 0 0;position:absolute;bottom:0;left:0}';
+  html += '.bp{position:absolute;bottom:5px;width:100%;text-align:center;color:#1a1a1a;font-weight:700;font-size:10px}';
+  html += '.bl{font-size:9px;margin-top:5px;text-align:center;line-height:1.3;color:#333}';
+  html += '.ig2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}';
+  html += '.ins{padding:10px;border-left:4px solid;border-radius:5px}';
+  html += '.ins.high{border-color:#FF3B30;background:#FFF0EE}.ins.medium{border-color:#FF9500;background:#FFF5E6}.ins.low{border-color:#34C759;background:#E8F8EE}';
+  html += '.it{font-weight:700;font-size:11px;margin-bottom:3px}';
+  html += '.ins.high .it{color:#C0392B}.ins.medium .it{color:#C67000}.ins.low .it{color:#1A7A34}';
+  html += '.ix{font-size:10px;line-height:1.4}';
+  html += '.ins.high .ix{color:#6D2826}.ins.medium .ix{color:#6B3F00}.ins.low .ix{color:#0D5722}';
+  html += '.ft{text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid #E5E5EA;font-size:11px;color:#888}';
+  html += '@media print{body{background:#fff;padding:8px}.w{box-shadow:none;padding:16px}}</style>';
+  html += '</head><body onload="setTimeout(function(){window.print();},800);"><div class="w">';
+  html += '<div class="hd"><img src="'+LOGO_DATA_URI+'" alt="Logo UPDS" style="width:56px;height:56px;object-fit:contain;margin:0 auto 10px;display:block"/><h1>Retroalimentacion &mdash; Actividad de Diagnostico</h1><div class="sub">Inteligencia Artificial I (SIS-0341) &middot; UPDS 2026</div><div class="auth">M.Sc. Jimmy Nataniel Requena Llorentty</div></div>';
+  html += '<div class="ig"><div class="ib"><b>Estudiante</b><span>'+state.student.nombre+'</span></div>';
+  html += '<div class="ib"><b>Codigo</b><span>'+state.student.codigo+'</span></div>';
+  html += '<div class="ib"><b>Correo</b><span>'+state.student.email+'</span></div>';
+  html += '<div class="ib"><b>Fecha</b><span>'+new Date().toLocaleString('es-BO',{dateStyle:'long',timeStyle:'short'})+'</span></div></div>';
+  const pctNum = Math.round((parseInt(scoreNum) / 20) * 100);
+  const nivelNum = pctNum>=80?'Avanzado':pctNum>=60?'Intermedio':pctNum>=40?'Basico':'Inicial';
+  const calidadNum = (scoreLabel.split('—')[1] || '').trim();
+  html += '<div class="sc"><div class="sl">Resultado del Diagnostico</div><div class="sn">'+pctNum+'%</div><div class="sl" style="font-size:13px;margin-top:4px">'+scoreNum+' de 20 preguntas correctas</div><div class="sl" style="font-size:15px;margin-top:5px">'+calidadNum+' &middot; Nivel de dominio previo: '+nivelNum+'</div></div>';
+  html += '<div class="st">Desempeno por Seccion</div><div class="cb">';
+  correctBySection.forEach((pct, i) => {
+    const h = Math.max(pct, 3);
+    html += '<div class="bi"><div class="ba"><div class="bf" style="height:'+h+'%"></div><span class="bp">'+pct+'%</span></div>';
+    html += '<div class="bl">'+ACTIVE_SECTIONS[i].icon+'<br>'+ACTIVE_SECTIONS[i].title.split(' ').slice(0,2).join(' ')+'</div></div>';
+  });
+  html += '</div>';
+  html += '<div class="st">Analisis de Resultados</div><div class="ig2">';
+  insightsData.forEach(ins => {
+    html += '<div class="ins '+ins.level+'"><div class="it">'+ins.topic+'</div><div class="ix">'+ins.recommendation+'</div></div>';
+  });
+  html += '</div>';
+  html += buildDetailedFeedbackHTML();
+  html += '<div class="ft"><p>Documento generado automaticamente al entregar la evaluacion.</p>';
+  html += '<p>M.Sc. Jimmy Nataniel Requena Llorentty &mdash; Inteligencia Artificial I (SIS-0341) &mdash; UPDS 2026</p></div>';
+  html += '</div></body></html>';
+
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'Retroalimentacion-Diagnostico-' + state.student.codigo + '.html';
+  link.click();
+}
+</script>
+
+</body>
+</html>
